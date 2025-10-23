@@ -136,17 +136,17 @@ class StockPicking(models.Model):
                 for picking in self:
                     if picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'internal':
                         line.state = 'in_store'
-                        line.product_id.available_in_pos = True
-                        line.product_id.product_tmpl_id.available_in_pos = True
-                        line.product_id.write({'available_in_pos':True})
-                        line.product_id.product_tmpl_id.write({'available_in_pos':True})
+                        # line.product_id.available_in_pos = True
+                        # line.product_id.product_tmpl_id.available_in_pos = True
+                        # line.product_id.write({'available_in_pos':True})
+                        # line.product_id.product_tmpl_id.write({'available_in_pos':True})
                         line.sale_order_id.product_state = 'in_store' 
-                    if picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'transit':
+                    elif picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'transit':
                         line.state = 'in_store'
-                        line.product_id.available_in_pos = True
-                        line.product_id.product_tmpl_id.available_in_pos = True
-                        line.product_id.write({'available_in_pos':True})
-                        line.product_id.product_tmpl_id.write({'available_in_pos':True})
+                        # line.product_id.available_in_pos = True
+                        # line.product_id.product_tmpl_id.available_in_pos = True
+                        # line.product_id.write({'available_in_pos':True})
+                        # line.product_id.product_tmpl_id.write({'available_in_pos':True})
                         line.sale_order_id.product_state = 'in_store' 
                     elif picking.location_id.usage == 'internal' and picking.location_dest_id.usage == 'customer':
                         # Store to customer
@@ -154,8 +154,8 @@ class StockPicking(models.Model):
                         line.product_id.available_in_pos = False
                         line.product_id.sale_ok = False
                         line.product_id.product_tmpl_id.available_in_pos = False
-                        line.product_id.write({'available_in_pos':False,'active':False})
-                        line.product_id.product_tmpl_id.write({'available_in_pos':False,'active':False,'sale_ok':False})
+                        line.product_id.write({'available_in_pos':False,'sale_ok':False})
+                        line.product_id.product_tmpl_id.write({'available_in_pos':False,'sale_ok':False})
                         line.sale_order_id.product_state = 'delivered' 
                     elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'customer':
                         # Store to customer
@@ -163,8 +163,8 @@ class StockPicking(models.Model):
                         line.product_id.available_in_pos = False
                         line.product_id.sale_ok = False
                         line.product_id.product_tmpl_id.available_in_pos = False
-                        line.product_id.write({'available_in_pos':False,'active':False})
-                        line.product_id.product_tmpl_id.write({'available_in_pos':False,'active':False,'sale_ok':False})
+                        line.product_id.write({'available_in_pos':False,'sale_ok':False})
+                        line.product_id.product_tmpl_id.write({'available_in_pos':False,'sale_ok':False})
                         line.sale_order_id.product_state = 'delivered' 
 
                     elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'internal':
@@ -174,13 +174,18 @@ class StockPicking(models.Model):
                         else:
                             line.state = 'in_store'
                             line.sale_order_id.product_state = 'in_store' 
+                    elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'transit':
+                        # if picking.company_id.name =='ABU DHABI':
+                        line.state = 'in_transit'
+                        line.sale_order_id.product_state = 'in_transit' 
+
                     elif picking.location_dest_id.usage == 'transit' and picking.location_id.usage == 'internal':
-                        if picking.company_id.name =='ABU DHABI':
-                            line.state = 'in_transit'
-                            line.sale_order_id.product_state = 'in_transit' 
-                        else:
-                            line.state = 'in_store'
-                            line.sale_order_id.product_state = 'in_store' 
+                        # if picking.company_id.name =='ABU DHABI':
+                        line.state = 'in_transit'
+                        line.sale_order_id.product_state = 'in_transit' 
+                        # else:
+                        #     line.state = 'in_store'
+                        #     line.sale_order_id.product_state = 'in_store' 
         return res
 
     @api.model

@@ -87,7 +87,7 @@
                   decoration-muted="state == 'cancel'">
               <field name="phone" />
               <field name="partner_id" />
-              <field name="bill_number" />
+              <field name="bill_number_full" string="Bill Number"/>
               <field name="date_order" />
               <field name="del_date" />
               <field name="fcl_date" />

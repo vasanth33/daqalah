@@ -30,6 +30,22 @@ class SaleOrder(models.Model):
     amount_advance = fields.Float()
     amount_received = fields.Float(compute='_compute_amount_received',store=True)
     balance = fields.Float(compute='_compute_balance',store=True)
+    bill_number_full = fields.Char(
+        string='Full Bill Number',
+        compute='_compute_bill_number_full',
+        store=True
+    )
+
+    @api.depends('bill_number', 'bill_number_value')
+    def _compute_bill_number_full(self):
+        for order in self:
+            if order.bill_number and order.bill_number_value:
+                order.bill_number_full = f"{order.bill_number}-{order.bill_number_value}"
+            else:
+                # Handle cases where one of the fields may be empty
+                order.bill_number_full = order.bill_number or order.bill_number_value or ''
+                
+                    
     
     def action_view_delivery(self):
         return self._get_action_view_picking(self.picking_ids)
