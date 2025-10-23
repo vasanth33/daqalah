@@ -1,0 +1,25 @@
+<odoo>
+    <record id="purchase_order_form_inherit_approval" model="ir.ui.view">
+        <field name="name">purchase.order.form.approval</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Add Approval Buttons -->
+            <xpath expr="//header" position="inside">
+                <button name="action_request_approval" type="object"
+                        string="Request Approval" 
+                        invisible="approval_state != 'draft'"/>
+                <button name="action_approve" type="object"
+                        string="Approve" 
+                        invisible="approval_state != 'to_approve'"/>
+            </xpath>
+            <!-- Show Approval State -->
+            <xpath expr="//field[@name='state']" position="after">
+                <field name="approval_state" readonly="1"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+            	<attribute name="domain">[('supplier_rank', '>', 0)]</attribute>
+        	</xpath> 
+        </field>
+    </record>
+</odoo>

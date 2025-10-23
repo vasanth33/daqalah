@@ -1,0 +1,33 @@
+<odoo>
+  <record id="mrp_production_form_view_inherit_finished" model="ir.ui.view">
+    <field name="name">mrp.production.finished</field>
+    <field name="model">mrp.production</field>
+    <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+    <field name="arch" type="xml">
+      <notebook position="inside">
+        <page string="Finished Products">
+          <field name="finished_product_line_ids">
+            <list editable="bottom">
+              <field name="tailor_id" domain="[('is_tailor','=',True)]"/>
+              <field name="product_id"/>
+              <field name="barcode"/>
+              <field name="state"/>
+              <field name="quantity" readonly="1" />
+            </list>
+          </field>
+        </page>
+      </notebook>
+    </field>
+  </record>
+  
+<record id="view_mrp_production_form_inherit_qty_readonly" model="ir.ui.view">
+    <field name="name">mrp.production.qty.producing.readonly</field>
+    <field name="model">mrp.production</field>
+    <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+    <field name="arch" type="xml">
+        <xpath expr="//field[@name='qty_producing']" position="attributes">
+            <attribute name="readonly">1</attribute>
+        </xpath>
+    </field>
+</record>  
+</odoo>

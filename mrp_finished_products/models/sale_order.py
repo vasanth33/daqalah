@@ -1,0 +1,115 @@
+from odoo import models, fields,api,_
+from odoo.exceptions import ValidationError
+
+
+class SaleOrder(models.Model):
+    _inherit = 'sale.order'
+    
+
+    finished_product_line_ids = fields.One2many(
+        'manufacturing.finished.line',
+        'sale_order_id',
+        string="Finished Products"
+    )
+    bill_number = fields.Char(readonly=True)
+    bill_number_value = fields.Char(required=True)
+    sales_person_id = fields.Many2one('hr.employee',domain="[('is_sales_person', '=', True)]")
+    fcl_date = fields.Date('FCL Date')
+    del_date = fields.Date('DEL Date')
+    barcode = fields.Char()
+    product_state = fields.Selection([
+        ('stitching', 'Stitching'),
+        ('ready_to_dispatch', 'Ready To Dispatch'),
+        ('in_transit', 'In Transit'),
+        ('in_store', 'In Store'),
+        ('delivered', 'Delivered')
+    ], string="State")
+    phone = fields.Char(related='partner_id.phone')
+    expected_qty = fields.Integer()
+    total_qty = fields.Integer()
+    amount_advance = fields.Float()
+    amount_received = fields.Float(compute='_compute_amount_received',store=True)
+    balance = fields.Float(compute='_compute_balance',store=True)
+    
+    def action_view_delivery(self):
+        return self._get_action_view_picking(self.picking_ids)
+
+    def _get_action_view_picking(self, pickings):
+        '''
+        This function returns an action that display existing delivery orders
+        of given sales order ids. It can either be a in a list or in a form
+        view, if there is only one delivery order to show.
+        '''
+        action = self.env["ir.actions.actions"]._for_xml_id("stock.action_picking_tree_all")
+
+        if len(pickings) > 1:
+            action['domain'] = [('id', 'in', pickings.ids),('show_in_list','=',True)]
+        elif pickings:
+            form_view = [(self.env.ref('stock.view_picking_form').id, 'form')]
+            if 'views' in action:
+                action['views'] = form_view + [(state,view) for state,view in action['views'] if view != 'form']
+            else:
+                action['views'] = form_view
+            action['res_id'] = pickings.id
+        # Prepare the context.
+        picking_id = pickings.filtered(lambda l: l.picking_type_id.code == 'outgoing')
+        if picking_id:
+            picking_id = picking_id[0]
+        else:
+            picking_id = pickings[0]
+        action['context'] = dict(default_partner_id=self.partner_id.id, default_picking_type_id=picking_id.picking_type_id.id, default_origin=self.name, default_group_id=picking_id.group_id.id)
+        return action
+
+    
+    @api.model
+    def default_get(self, fields_list):
+        """Auto-fill bill number when a new sale order is opened."""
+        res = super(SaleOrder, self).default_get(fields_list)
+        company = self.env.company  # current user's active company
+        seq_code = False
+        if company.name.strip().upper() == 'ABU DHABI':
+            seq_code = 'bill.number.abu.dhabi'
+        elif company.name.strip().upper() == 'AL AIN':
+            seq_code = 'bill.number.al.ain'
+        if seq_code:
+            res['bill_number'] = self.env['ir.sequence'].sudo().search([('code','=',seq_code)]).prefix
+        return res
+
+    def _get_default_sales_person(self):
+        return self.env['hr.employee'].search(
+            [('department_id.name', '=', 'Sales Team')],
+            limit=1
+        )
+        
+    @api.depends('amount_total','amount_advance','invoice_ids.amount_total')
+    def _compute_amount_received(self):
+        for record in self:
+            # payment_ids = self.env['account.payment'].search([('bill_number', '=', record.bill_number)])
+            # sale_total = 0
+            # for payment in payment_ids:
+            #     if payment.journal_id.name != 'Customer Advance':
+            #         sale_total += payment.amount
+            invoice_ids = self.env['account.move'].search([('invoice_origin','=',record.name)]) 
+            invoice_received_total = 0.0
+            for invoice in invoice_ids:
+                invoice_received_total += invoice.amount_total - invoice.amount_residual
+            record.amount_received = invoice_received_total
+
+    @api.depends('amount_total','amount_advance','amount_received')
+    def _compute_balance(self):
+        for record in self:
+            record.balance = record.amount_total -  record.amount_received
+
+    def action_confirm(self):
+        for order in self:
+            mto_route = self.env.ref('stock.route_warehouse0_mto', raise_if_not_found=False)
+            mto_lines = order.order_line.filtered(
+                lambda l: mto_route in l.product_id.route_ids
+            )
+            if len(mto_lines) > 1:
+                raise ValidationError(
+                    _("You cannot confirm this Sale Order because it contains more than one product Kandura Production !!.")
+                )
+            order.expected_qty = mto_lines.product_uom_qty    
+            order.product_state = 'stitching'    
+        return super(SaleOrder, self).action_confirm()

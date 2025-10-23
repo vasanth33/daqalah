@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_allocate_existing_payment" model="ir.actions.act_window">
+        <field name="name">Allocate Existing Payment</field>
+        <field name="res_model">allocate.existing.payment.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_account_payment_form_inherit_allocate" model="ir.ui.view">
+        <field name="name">account.payment.form.inherit.allocate</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="%(action_allocate_existing_payment)d" type="action" string="Allocate to Invoices" class="oe_highlight" groups="account.group_account_invoice" invisible="state not in ('paid', 'in_process')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

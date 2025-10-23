@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record model="ir.ui.view" id="inh_product_pos_category_form_view">
+      <field name="name">pos.category.form</field>
+      <field name="model">pos.category</field>
+      <field name="inherit_id" ref="point_of_sale.product_pos_category_form_view"/>
+      <field name="arch" type="xml">
+        <xpath expr="//field[@name='parent_id']" position="after">
+             <field name="apply_limit" invisible="1"/>
+             <field name="discount_limit" invisible="apply_limit == False"/>
+        </xpath>
+      </field>
+    </record>
+
+    <record model="ir.ui.view" id="inh_product_pos_category_tree_view">
+      <field name="name">pos.category.form</field>
+      <field name="model">pos.category</field>
+      <field name="inherit_id" ref="point_of_sale.product_pos_category_tree_view"/>
+      <field name="arch" type="xml">
+        <list>
+          <field name="discount_limit" />
+        </list>
+      </field>
+    </record>
+</odoo>

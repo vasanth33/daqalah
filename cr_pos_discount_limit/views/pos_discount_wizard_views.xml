@@ -1,0 +1,31 @@
+<odoo>
+    <record id="view_pos_discount_wizard_form" model="ir.ui.view">
+        <field name="name">pos.discount.wizard.form</field>
+        <field name="model">pos.discount.wizard</field>
+        <field name="arch" type="xml">
+            <form string="POS Discount Report">
+                <group>
+                    <field name="start_date"/>
+                    <field name="end_date"/>
+                </group>
+                <footer>
+                    <button string="Print" type="object" name="print_report" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pos_discount_wizard" model="ir.actions.act_window">
+        <field name="name">POS Discount Report</field>
+        <field name="res_model">pos.discount.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_pos_discount_report_wizard" 
+              name="POS Discount Report" 
+              parent="point_of_sale.menu_point_root" 
+              action="action_pos_discount_wizard"
+              sequence="100"/>
+</odoo>

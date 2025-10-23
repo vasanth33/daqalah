@@ -1,0 +1,21 @@
+{
+    'name': 'MRP Finished Product Tracker',
+    'version': '18.0',
+    'depends': ['mrp', 'sale', 'stock','point_of_sale'],
+    'category': 'Manufacturing',
+    'author': 'Vasanth',
+    'data': [
+        'views/finished_product_line_views.xml',
+        'views/account_payment_views.xml',
+        'views/sale_order_views.xml',
+        'views/purchase_order_views.xml',
+        'views/mrp_production_views.xml',
+        'views/stock_picking_views.xml',
+        'views/hr_employee_views.xml',
+        'views/pos_order_views.xml',
+        'security/ir.model.access.csv',
+        'views/menus.xml',
+        'data/account_data.xml',
+    ],
+    'installable': True,
+}

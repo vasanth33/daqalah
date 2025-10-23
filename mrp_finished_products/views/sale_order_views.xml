@@ -1,0 +1,135 @@
+<odoo>
+
+
+	<record id="res_partner_search_view_inherits" model="ir.ui.view">
+		<field name="name">res.partner.search.inherit</field>
+		<field name="model">res.partner</field>
+		<field name="inherit_id" ref="base.view_res_partner_filter" />
+		<field name="arch" type="xml">
+			<xpath expr="//field[@name='name']" position="replace">
+				<field name="name"
+					filter_domain="['|', '|', '|', '|','|','|', ('complete_name', 'ilike', self), ('ref', 'ilike', self), ('email', 'ilike', self), ('vat', 'ilike', self), ('company_registry', 'ilike', self),('phone', 'ilike', self),('mobile', 'ilike', self)]" />
+			</xpath>
+			<xpath expr="//field[@name='name']" position="after">
+				<field name="bill_number"
+					string="Bill Number"
+					filter_domain="[('bill_number', 'ilike', self)]" />
+			</xpath>
+		</field>
+	</record>
+
+	<record id="res_partner_view_payment_buttons" model="ir.ui.view">
+		<field name="name">res.partner.view.payment.buttons</field>
+		<field name="model">res.partner</field>
+		<field name="inherit_id" ref="base.view_partner_form" />
+		<field name="priority" eval="9" />
+		<field name="arch" type="xml">
+			<div name="button_box" position="inside">
+				<button class="oe_stat_button"
+					name="%(mrp_finished_products.action_customer_account_payments)d"
+					type="action"
+					icon="fa-credit-card">
+					<field string="Advance Payments"
+						name="advance_payment_count" widget="statinfo" />
+				</button>
+			</div>
+		</field>
+	</record>
+
+	<record id="view_sale_order_form_inherit_finished" model="ir.ui.view">
+		<field name="name">sale.order.form.finished.line</field>
+		<field name="model">sale.order</field>
+		<field name="inherit_id" ref="sale.view_order_form" />
+		<field name="arch" type="xml">
+			<field name="payment_term_id" position="after">
+				<div style="display: flex; align-items: center; gap: 50px;">
+				    <b><label string="Bill Number" for="bill_number"/></b>
+			    	<field name="bill_number" readonly="1" style="width: 2px;" />--
+			    	<field name="bill_number_value" style="flex: 1;" readonly="state != 'draft'"/>
+				</div>
+				<field name="sales_person_id" required="1" readonly="state != 'draft'"/>
+				<field name="fcl_date"  required="1" readonly="state != 'draft'"/>
+				<field name="del_date" required="1" readonly="state != 'draft'"/>
+				<field name="barcode" invisible="1" />
+				<field name="product_state" invisible="1"/>
+				<filed name="phone" invisible="1"/>
+				<field name="amount_advance" invisible="1"/>
+				<field name="amount_received" invisible="1"/>
+                <field name="balance" invisible="1"/>
+			</field>
+			<xpath expr="//field[@name='partner_id']" position="attributes">
+            	<attribute name="domain">[('customer_rank', '>', 0)]</attribute>
+        	</xpath>
+			<notebook position="inside">
+				<page string="Finished Products">
+					<field name="finished_product_line_ids" readonly="1">
+						<list>
+							<field name="tailor_id" readonly="1" />
+							<field name="product_id" readonly="1" />
+							<field name="barcode" readonly="1" />
+							<field name="state" readonly="1" />
+							<field name="quantity" readonly="1" />
+						</list>
+					</field>
+				</page>
+			</notebook>
+		</field>
+	</record>
+
+    <record id="sale_order_tree_tracking" model="ir.ui.view">
+        <field name="name">sale.order.list.tracking</field>
+        <field name="model">sale.order</field>
+        <field name="priority">1000</field>
+        <field name="arch" type="xml">
+            <list class="o_sale_order"
+                  string="Sales Order Tracking"
+                  sample="1"
+                  decoration-muted="state == 'cancel'">
+              <field name="phone" />
+              <field name="partner_id" />
+              <field name="bill_number" />
+              <field name="date_order" />
+              <field name="del_date" />
+              <field name="fcl_date" />
+              <field name="amount_total" />
+              <field name="expected_qty" />
+              <field name="total_qty" />
+              <!--<field name="amount_advance" />-->
+              <field name="amount_received" />
+              <field name="balance" />
+              <field name="product_state" />
+           </list>
+        </field>
+   </record> 
+   
+	<record id="view_sales_order_filter_bill_inherit" model="ir.ui.view">
+		<field name="name">sale.order.list.select.bill.inherit</field>
+		<field name="model">sale.order</field>
+		<field name="inherit_id" ref="sale.view_sales_order_filter" />
+		<field name="arch" type="xml">
+			<field name="name" position="before">
+				<field name="bill_number" />
+				<field name="barcode" />
+			</field>
+			<xpath expr="//search/group" position="inside">
+				<filter string="Bill Number" name="bill_number"
+					context="{'group_by':'bill_number'}" />
+				<filter string="Barcoder" name="barcode"
+					context="{'group_by':'barcode'}" />
+			</xpath>
+		</field>
+	</record>
+
+	<record id="view_order_tree_inherit_bill" model="ir.ui.view">
+		<field name="name">view.order.list.bill.inherit</field>
+		<field name="model">sale.order</field>
+		<field name="inherit_id" ref="sale.view_order_tree" />
+		<field name="arch" type="xml">
+			<field name="company_id" position="after">
+				<field name="bill_number" optional="show" />
+			</field>
+		</field>
+	</record>
+
+
+</odoo>

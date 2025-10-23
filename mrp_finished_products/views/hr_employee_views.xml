@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_employee_view_form_fp" model="ir.ui.view">
+        <field name="name">hr.employee.view.form.inherit.fp</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="priority" eval="1" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='coach_id']" position="after">
+                    <field name="validate_payment"/>
+                    <field name="is_tailor"/>
+                    <field name="is_driver"/>
+                    <field name="is_sales_person"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_employee_filter_inherit_mrp" model="ir.ui.view">
+        <field name="name">hr.employee.view.search.inherit.mrp</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_filter"/>
+        <field name="priority" eval="1" />
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='newly_hired']" position="after">
+				<filter string="Tailor"
+					name="filter_is_tailor"
+					domain="[('is_tailor', '=', True)]" />
+				<filter string="Driver"
+					name="filter_is_driver"
+					domain="[('is_driver', '=', True)]" />
+				<filter string="Sales person"
+					name="filter_is_sales_person"
+					domain="[('is_sales_person', '=', True)]" />
+
+            </xpath>
+        </field>
+    </record>
+    
+</odoo>

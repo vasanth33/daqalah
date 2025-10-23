@@ -1,0 +1,82 @@
+<odoo>
+
+	<!-- Factory Output (child of WH/Stock) -->
+	<record id="location_factory_output" model="stock.location">
+	    <field name="name">Factory Output</field>
+	    <field name="location_id" ref="stock.stock_location_stock"/>
+	    <field name="usage">internal</field>
+	</record>
+	
+	<!-- Transit Location -->
+	<record id="location_custom_transit" model="stock.location">
+	    <field name="name">Inter-Warehouse Transit</field>
+	    <field name="location_id" ref="stock.stock_location_stock"/>
+	    <field name="usage">transit</field>
+	</record>
+
+	<!-- 3-Step Delivery Route -->
+	<record id="route_3step_delivery_custom" model="stock.route">
+		<field name="name">3-Step Delivery (Factory → Transit → Store → Customer)</field>
+		<field name="product_selectable">1</field>
+		<field name="warehouse_selectable">1</field>
+		<field name="sequence">20</field>
+	</record>
+
+<!--    <record id="view_picking_tree_inherit" model="ir.ui.view">
+        <field name="name">stock.picking.tree.inherit.sequence_visibility</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="domain">[('show_in_list', '=', True)]</attribute>
+            </xpath>
+        </field>
+    </record>
+-->
+       <record id="view_stock_picking_form_inherit_fp" model="ir.ui.view">
+        	<field name="name">stock_picking.form.inherit.fp</field>
+        	<field name="model">stock.picking</field>
+        	<field name="inherit_id" ref="stock.view_picking_form"/>
+			<field name="arch" type="xml">
+				<xpath expr="//field[@name='location_id']" position="after">
+                    <field name="sequence" />
+				</xpath>
+			</field>
+        </record>
+        
+	<!-- Rule 1: Factory Output → Transit -->
+	<record id="rule_factory_to_transit" model="stock.rule">
+		<field name="name">Factory to Transit</field>
+		<field name="route_id" ref="mrp_finished_products.route_3step_delivery_custom" />
+		<field name="action">pull</field>
+		<field name="picking_type_id" ref="stock.picking_type_internal" />
+		<field name="location_src_id" ref="stock.stock_location_output" />
+		<field name="location_dest_id" ref="stock.stock_location_inter_company" />
+		<field name="procure_method">make_to_stock</field>
+		<field name="sequence">10</field>
+	</record>
+
+	<!-- Rule 2: Transit → WH/Stock (Store) -->
+	<record id="rule_transit_to_stock" model="stock.rule">
+		<field name="name">Transit to WH/Stock</field>
+		<field name="route_id" ref="mrp_finished_products.route_3step_delivery_custom" />
+		<field name="action">pull</field>
+		<field name="picking_type_id" ref="stock.picking_type_internal" />
+		<field name="location_src_id" ref="stock.stock_location_inter_company" />
+		<field name="location_dest_id" ref="stock.stock_location_stock" />
+		<field name="procure_method">make_to_stock</field>
+		<field name="sequence">20</field>
+	</record>
+
+	<!-- Rule 3: WH/Stock → Customer -->
+	<record id="rule_stock_to_customer" model="stock.rule">
+		<field name="name">WH/Stock to Customer</field>
+		<field name="route_id" ref="mrp_finished_products.route_3step_delivery_custom" />
+		<field name="action">pull</field>
+		<field name="picking_type_id" ref="stock.picking_type_out" />
+		<field name="location_src_id" ref="stock.stock_location_stock" />
+		<field name="location_dest_id" ref="stock.stock_location_customers" />
+		<field name="procure_method">make_to_stock</field>
+		<field name="sequence">30</field>
+	</record>
+</odoo>

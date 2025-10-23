@@ -1,0 +1,29 @@
+<odoo>
+
+  <record id="action_sale_order_tracking" model="ir.actions.act_window">
+    <field name="name">Sale Order Tracking</field>
+    <field name="res_model">sale.order</field>
+    <field name="view_mode">list,form</field>
+    <field name="view_id" ref="mrp_finished_products.sale_order_tree_tracking" />
+  </record>
+
+  <record id="action_finished_product_lines" model="ir.actions.act_window">
+    <field name="name">Finished Products</field>
+    <field name="res_model">manufacturing.finished.line</field>
+    <field name="view_mode">list,form</field>
+  </record>
+
+
+  <menuitem id="menu_manufacturing_finished_root" name="Product Tracking" sequence="100"/>
+
+  <menuitem id="menu_manufacturing_finished_products" name="Finished Product"
+            parent="menu_manufacturing_finished_root"
+            action="action_finished_product_lines"/>
+
+  <menuitem id="menu_sale_order_tracking_root" name="Sale order Tracking" sequence="110"/>
+
+  <menuitem id="menu_sale_tracking" name="Sale Order Tracking"
+            parent="menu_sale_order_tracking_root"
+            action="action_sale_order_tracking"/>
+
+</odoo>

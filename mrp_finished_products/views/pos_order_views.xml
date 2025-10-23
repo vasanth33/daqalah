@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- POS Order Line Form View -->
+    <record id="view_pos_order_line_form_discount" model="ir.ui.view">
+        <field name="name">pos.order.line.form.discount</field>
+        <field name="model">pos.order.line</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_line"/>
+        <field name="arch" type="xml">
+            <field name="discount" position="after">
+                <field name="discount_amount" widget="monetary"/>
+            </field>
+        </field>
+    </record>
+    
+</odoo>

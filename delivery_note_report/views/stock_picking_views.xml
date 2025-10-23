@@ -1,0 +1,19 @@
+<odoo>
+    <record id="view_picking_form_delivery_note" model="ir.ui.view">
+        <field name="name">stock.picking.form.delivery.note</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="inside">
+                <page string="Delivery Note" groups="base.group_user">
+                    <group>
+                        <field name="driver_id" domain="[('is_driver', '=', True)]"/>
+                        <field name="received_by"/>
+                        <field name="mrp_id"/>
+                        <field name="mrp_checked_by" />
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

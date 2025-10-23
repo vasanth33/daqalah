@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_allocate_payment_wizard_form" model="ir.ui.view">
+        <field name="name">allocate.existing.payment.wizard.form</field>
+        <field name="model">allocate.existing.payment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Allocate Existing Payment" create="false" edit="true">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="payment_id" context="{'form_view_ref':'account.view_account_payment_form'}" readonly="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="company_id" readonly="1"/>
+                            <field name="currency_id" readonly="1"/>
+                            <field name="payment_unreconciled_amount" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Button to fetch open invoices -->
+                    <group>
+                        <button name="fetch_payment_data"
+                                string="Load Open Invoices"
+                                type="object"
+                                class="btn-primary"
+                                icon="fa-refresh"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Allocations">
+                            <field name="allocation_line_ids">
+                                <list editable="bottom">
+                                    <field name="name" readonly="1"/>
+                                    <field name="sale_id" options="{'no_open': True}" />
+                                    <field name="move_id" options="{'no_open': True}" />
+                                    <field name="invoice_date" readonly="1"/>
+                                   <!-- <field name="currency_id" readonly="1"/>-->
+                                    <field name="residual" readonly="1"/>
+                                    <field name="amount_to_allocate"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+
+                    <footer>
+                        <button string="Allocate" type="object" name="action_allocate" class="btn-primary oe_highlight"/>
+                        <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="inh_view_users_form" model="ir.ui.view">
+        <field name="name">res.users.form.view</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <field name="is_pos_discount_limit" invisible="1"/>
+                <page string="Point Of Sale" invisible="is_pos_discount_limit == False">
+                    <group >
+                        <field name="pos_discount_limit"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,49 @@
+<odoo>
+  <record id="view_finished_product_tree" model="ir.ui.view">
+    <field name="name">Finished Product List</field>
+    <field name="model">manufacturing.finished.line</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="bill_number" />
+        <field name="sale_order_id"/>
+        <field name="state"/>
+        <field name="product_id"/>
+        <field name="barcode"/>
+        <field name="mo_id"/>
+        <field name="quantity" />
+        <field name="tailor_id"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="view_mo_finished_product_line_search" model="ir.ui.view">
+    <field name="name">manufacturing.finished.line.search</field>
+    <field name="model">manufacturing.finished.line</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="bill_number" />
+        <filter name="state_stitching" string="Stitching" domain="[('state','=','stitching')]"/>
+        <filter name="state_ready_to_dispatch" string="Ready To Dispatch" domain="[('state','=','ready_to_dispatch')]"/>
+        <filter name="state_in_transit" string="In Transit" domain="[('state','=','in_transit')]"/>
+        <filter name="state_in_store" string="In Store" domain="[('state','=','in_store')]"/>
+        <filter name="state_delivered" string="Delivered" domain="[('state','=','delivered')]"/>
+        <group expand="0" string="Group By">
+          <filter name="group_state" string="State" context="{'group_by':'state'}"/>
+          <filter name="group_mo" string="Manufacturing Order" context="{'group_by':'mo_id'}"/>
+          <filter name="group_tailor" string="Tailor" context="{'group_by':'tailor_id'}"/>
+           <filter name="group_date" string="Created Date" context="{'group_by':'date'}"/>
+           <filter name="group_bill_number" string="Bill Number" context="{'group_by':'bill_number'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+
+  <!-- Action -->
+  <record id="action_mo_finished_product_line" model="ir.actions.act_window">
+    <field name="name">Finished MO Barcodes</field>
+    <field name="res_model">manufacturing.finished.line</field>
+    <field name="view_mode">list,form</field>
+    <field name="context">{}</field>
+    <field name="search_view_id" ref="view_mo_finished_product_line_search"/>
+  </record>
+</odoo>

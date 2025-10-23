@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Discount Report Action -->
+    <record id="action_pos_discount_report" model="ir.actions.act_window">
+        <field name="name">POS Discount Report</field>
+        <field name="res_model">pos.order.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="domain">[('discount_amount', '>', 0)]</field>
+        <field name="context">{'search_default_group_by_product': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No discount data found
+            </p>
+            <p>
+                This report shows all POS order lines with applied discount amounts.
+            </p>
+        </field>
+    </record>
+    
+    <!-- Tree View -->
+    <record id="view_pos_discount_report_tree" model="ir.ui.view">
+        <field name="name">pos.discount.report.list</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <list string="Discount Report" create="false" edit="false" delete="false">
+                <field name="order_id"/>
+                <field name="product_id"/>
+                <field name="qty"/>
+                <field name="price_unit" widget="monetary"/>
+                <field name="discount"/>
+                <field name="discount_amount" widget="monetary"/>
+                <field name="price_subtotal" widget="monetary"/>
+                <field name="create_date"/>
+            </list>
+        </field>
+    </record>
+    
+    <!-- Pivot View -->
+    <record id="view_pos_discount_report_pivot" model="ir.ui.view">
+        <field name="name">pos.discount.report.pivot</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Discount Analysis">
+                <field name="product_id" type="row"/>
+                <field name="discount_amount" type="measure"/>
+                <field name="price_subtotal" type="measure"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    
+    <!-- Graph View -->
+    <record id="view_pos_discount_report_graph" model="ir.ui.view">
+        <field name="name">pos.discount.report.graph</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <graph string="Discount Statistics" type="bar">
+                <field name="product_id"/>
+                <field name="discount_amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    
+    <!-- Search View -->
+    <record id="view_pos_discount_report_search" model="ir.ui.view">
+        <field name="name">pos.discount.report.search</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="order_id"/>
+                <filter string="Has Discount" name="has_discount" 
+                    domain="[('discount_amount', '>', 0)]"/>
+                <filter string="Today" name="today" 
+                    domain="[('create_date', '>=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="This Week" name="this_week" 
+                    domain="[('create_date', '>=', (context_today() - relativedelta(weeks=1)).strftime('%Y-%m-%d'))]"/>
+                <filter string="This Month" name="this_month" 
+                    domain="[('create_date', '>=', (context_today() - relativedelta(day=1)).strftime('%Y-%m-%d'))]"/>
+                <filter string="Last Month" name="last_month"
+                    domain="[('create_date', '>=', (context_today() - relativedelta(months=1, day=1)).strftime('%Y-%m-%d')),
+                            ('create_date', '&lt;', (context_today() - relativedelta(day=1)).strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Product" name="group_by_product" context="{'group_by': 'product_id'}"/>
+                    <filter string="Order" name="group_by_order" context="{'group_by': 'order_id'}"/>
+                    <filter string="Date" name="group_by_date" context="{'group_by': 'create_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    
+    <!-- Menu Item -->
+    <menuitem id="menu_pos_discount_report"
+        name="Discount Report"
+        parent="point_of_sale.menu_point_rep"
+        action="action_pos_discount_report"
+        sequence="20"/>
+</odoo>
