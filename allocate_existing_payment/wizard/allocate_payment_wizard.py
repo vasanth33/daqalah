@@ -85,18 +85,24 @@ class AllocatePaymentWizard(models.TransientModel):
         lines = []
         for inv in invs:
             sale_order = False
+            name = ''
             residual = inv.amount_residual if inv.currency_id == inv.company_id.currency_id else inv.amount_residual_currency
             if inv.invoice_origin:
                 sale_order = self.env['sale.order'].search([('name','=',inv.invoice_origin)],limit=1)
-            lines.append((0, 0, {
-                'move_id': inv.id,
-                'name': sale_order.bill_number+'-'+sale_order.bill_number_value if sale_order else False,
-                'invoice_date': inv.invoice_date,
-                'currency_id': inv.currency_id.id,
-                'residual': residual,
-                'amount_to_allocate': 0.0,
-                'sale_id': sale_order.id if sale_order else False,
-            }))
+                if sale_order:
+                    if sale_order.bill_number_value:
+                        name = sale_order.bill_number+'-'+sale_order.bill_number_value
+                    else:
+                        name = sale_order.bill_number   
+                lines.append((0, 0, {
+                    'move_id': inv.id,
+                    'name': name,
+                    'invoice_date': inv.invoice_date,
+                    'currency_id': inv.currency_id.id,
+                    'residual': residual,
+                    'amount_to_allocate': 0.0,
+                    'sale_id': sale_order.id if sale_order else False,
+                }))
         self.allocation_line_ids = lines
         return {
             'type': 'ir.actions.act_window',
@@ -157,7 +163,7 @@ class AllocatePaymentWizard(models.TransientModel):
                 'company_currency_id': company_currency.id,
                 'max_date': payment.date,
             })
-    
+        # payment.allocate_button = False
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'account.payment',

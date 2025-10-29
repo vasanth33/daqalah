@@ -7,7 +7,7 @@ from odoo import models, fields, api
 class POSCategory(models.Model):
     _inherit = "pos.category"
 
-    discount_limit = fields.Char(string="Discount Limit(%)")
+    discount_limit = fields.Char(string="Maximum Discount")
     apply_limit = fields.Boolean()
 
     @api.model

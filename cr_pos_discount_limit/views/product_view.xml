@@ -7,7 +7,7 @@
       <field name="arch" type="xml">
         <xpath expr="//field[@name='to_weight']" position="after">
              <field name="pd_apply_limit" invisible="1"/>
-             <field name="product_discount_limit" invisible="pd_apply_limit == False"/>
+             <field name="product_discount_limit" />
         </xpath>
       </field>
     </record>

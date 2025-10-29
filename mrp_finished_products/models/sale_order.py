@@ -1,5 +1,5 @@
 from odoo import models, fields,api,_
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError,UserError
 
 
 class SaleOrder(models.Model):
@@ -35,15 +35,71 @@ class SaleOrder(models.Model):
         compute='_compute_bill_number_full',
         store=True
     )
+    state = fields.Selection(selection_add=[
+        ('in_approval', 'In Approval'),
+    ])
+
+    def action_send_for_approval(self):
+        """Salesperson sends confirmed sale order for approval."""
+        for order in self:
+            if order.state != 'sale':
+                raise UserError(_("You can only send confirmed Sale Orders for approval."))
+            order.write({'state': 'in_approval'})
+        return True
+
+    def action_approve_order(self):
+        """Approver approves, sending back to sale state."""
+        for order in self:
+            if not self.env.user.has_group('mrp_finished_products.group_sale_approver'):
+                raise UserError(_("You are not authorized to approve Sale Orders."))
+            order.write({'state': 'sale'})
+        return True
+
+    def write(self, vals):
+        """Restrict modifications for non-approvers when state = sale or in_approval."""
+        current_user = self.env.user
+        is_approver = current_user.has_group('mrp_finished_products.group_sale_approver')
+        for rec in self:
+            # if rec.state in ['sale', 'in_approval'] and not self.env.user.has_group('mrp_finished_products.group_sale_approver'):
+            #     raise UserError(_("You cannot modify a confirmed or approval-pending Sale Order."))
+            
+            if rec.state in ('sale', 'in_approval') and not is_approver:
+                # Allow sending for approval only (sale → in_approval)
+                if 'state' in vals and vals.get('state') == 'in_approval':
+                    continue
+                # Allow chatter updates
+                safe_fields = {'message_follower_ids', 'activity_ids', 'activity_state'}
+                restricted_fields = set(vals.keys()) - safe_fields
+                if restricted_fields:
+                    raise UserError(_("You cannot modify a confirmed or approval-pending Sale Order."))
+
+        return super(SaleOrder, self).write(vals)
+    
+    def action_cancel(self):
+        """Restrict cancel for non-approvers."""
+        for order in self:
+            if order.state in ('sale', 'in_approval') and not self.env.user.has_group('mrp_finished_products.group_sale_approver'):
+                raise UserError(_("Only approvers can cancel confirmed or approval-pending Sale Orders."))
+        return super(SaleOrder, self).action_cancel()
+
 
     @api.depends('bill_number', 'bill_number_value')
     def _compute_bill_number_full(self):
         for order in self:
             if order.bill_number and order.bill_number_value:
                 order.bill_number_full = f"{order.bill_number}-{order.bill_number_value}"
+                existing = self.search([
+                    ('company_id', '=', order.company_id.id),
+                    ('bill_number_full', '=', order.bill_number_full),
+                    ('id', '!=', order.id),
+                ], limit=1)
+                if existing:
+                    raise ValidationError(
+                        f"The bill number '{order.bill_number}-{order.bill_number_value}' already exists for branch '{order.company_id.name}'."
+                    )
             else:
                 # Handle cases where one of the fields may be empty
-                order.bill_number_full = order.bill_number or order.bill_number_value or ''
+                order.bill_number_full = order.bill_number_value or order.bill_number or ''
                 
                     
     

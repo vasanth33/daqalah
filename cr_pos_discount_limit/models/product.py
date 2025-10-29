@@ -8,7 +8,7 @@ class Product(models.Model):
     _inherit = "product.template"
 
     pd_apply_limit = fields.Boolean()
-    product_discount_limit = fields.Char(string="Discount Limit(%)")
+    product_discount_limit = fields.Char(string="Maximum Discount")
 
     
 
@@ -16,7 +16,7 @@ class ProductProduct(models.Model):
     _inherit = "product.product"
 
     # pd_apply_limit = fields.Boolean()
-    # product_discount_limit = fields.Char(string="Discount Limit(%)")
+    # product_discount_limit = fields.Char(string="Maximum Discount")
 
     @api.model
     def _load_pos_data_fields(self, config_id):

@@ -21,7 +21,23 @@ class AccountPayment(models.Model):
     # fcl_date = fields.Date('FCL Date',required=True,default=fields.Date.context_today)
     # del_date = fields.Date('DEL Date',required=True,default=fields.Date.context_today)
     is_advance_payment = fields.Boolean()
+    is_sale_refund_page = fields.Boolean(default=False)
+    # allocate_button = fields.Boolean(default=True)
 
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        if self._context.get('default_is_sale_refund_page'):
+            res['payment_type'] = 'outbound'
+            # res['allocate_button'] = False
+        return res
+
+    def write(self, vals):
+        # Prevent editing payment_type if coming from custom page
+        if self._context.get('default_is_sale_refund_page') and 'payment_type' in vals:
+            vals.pop('payment_type')
+        return super().write(vals)
+        
     def _get_default_sales_person(self):
         return self.env['hr.employee'].search(
             [('department_id.name', '=', 'Sales Team')],

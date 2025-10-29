@@ -1,2 +1,4 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_finished_product_line_user,access_finished_product_line_user,model_manufacturing_finished_line,base.group_user,1,1,1,1
+access_sale_order_approver,sale.order approver,model_sale_order,mrp_finished_products.group_sale_approver,1,1,1,1
+

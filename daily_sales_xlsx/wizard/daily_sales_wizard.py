@@ -55,8 +55,14 @@ class DailySalesWizard(models.TransientModel):
         pos_line_data = []
         sn = 1
         total_amt = 0
+        cash_total = 0.0
+        card_total = 0.0
         for order in pos_orders:
             payment_id = self.env['pos.payment'].search([('pos_order_id', '=', order.id)], limit=1)
+            if payment_id.payment_method_id.name == 'Cash':
+                cash_total += order.amount_paid
+            else:
+                card_total += order.amount_paid    
             if len(order.lines.mapped('sale_order_origin_id')) == 0:
                 pos_line_data.append([
                     sn,
@@ -78,7 +84,7 @@ class DailySalesWizard(models.TransientModel):
         sheet.write(row, 2, total_amt, title_format)
         row += 2
         # Table header
-        headers = ['S.No', 'Bill No', 'Customer Name', 'Total Amount', 'Amount Paid', 'Mode of Payment', 'Balance']
+        headers = ['S.No', 'Bill No', 'Customer Name','Total Sales Amount', 'Total Collection Amount',  'Mode of Payment', 'Balance']
         for i, h in enumerate(headers):
             sheet.write(row, i + 1, h, header_format)
         row += 1
@@ -93,35 +99,59 @@ class DailySalesWizard(models.TransientModel):
             row += 1
         sheet.write(row, 3, 'TOTAL', header_format)
         sheet.write(row, 4, pos_total, title_format)
-        sheet.write(row, 5, adv_total, title_format)
+        sheet.write(row, 5, pos_total, title_format)
+        sheet.write(row, 6, adv_total, title_format)
         sheet.write(row, 7, 0, title_format)
         row += 3
 
         ######## SALES Section #########
-        sheet.write(row, 1, 'SALES', yellow_format)
+        sheet.write(row, 1, 'SALES ORDER', yellow_format)
         row += 2
         # Payments against SO in POS (simulate as no direct link usually; custom logic)
         sales_lines = []
         salepayments = {}
         payment_ids = self.env['account.payment'].search([
             ('date', '>=', f'{self.date} 00:00:00'),
-            ('date', '<=', f'{self.date} 23:59:59')
+            ('date', '<=', f'{self.date} 23:59:59'),
         ])
         sn = 1
         sale_total = 0
         for payment in payment_ids:
             if payment.journal_id.name != 'Customer Advance':
+                sale_amount = 0.0
+                if payment.payment_method_id.name == 'Cash':
+                    if payment.payment_type == 'outbound':
+                        cash_total -= payment.amount
+                        sale_total -= payment.amount
+                    else:
+                        cash_total += payment.amount
+                        sale_total += payment.amount
+                else:
+                    if payment.payment_type == 'outbound':
+                        card_total -= payment.amount
+                        sale_total -= payment.amount
+                    else:
+                        card_total += payment.amount   
+                        sale_total += payment.amount     
+                if payment.invoice_ids:
+                    if payment.invoice_ids[0].invoice_origin:
+                        sale_order = self.env['sale.order'].search([('name','=',payment.invoice_ids[0].invoice_origin)], limit=1)
+                        if sale_order:
+                            sale_amount = sale_order.amount_total
+                amount = payment.amount
+                balance_amount = 0.0
+                for inv in payment.invoice_ids:
+                    balance_amount += inv.amount_residual
                 sales_lines.append([
                     sn,
                     payment.name,
                     payment.partner_id.name or '',
-                    payment.amount,
-                    0.0,
+                    sale_amount,
+                    -amount if payment.payment_type == 'outbound' else amount,
                     payment.payment_method_line_id.name if payment.payment_method_line_id else '',
-                    payment.amount - payment.amount
+                    balance_amount
                 ])
                 sn += 1
-                sale_total += payment.amount
         # Payment summary by mode
         for k, v in salepayments.items():
             sheet.write(row, 1, str(k).capitalize())
@@ -147,7 +177,12 @@ class DailySalesWizard(models.TransientModel):
         sheet.write(row, 7, sale_bal, title_format)
         row += 3
 
-        ######## ACCOUNT PAYMENTS #######
+
+        grand_sale_total = sale_total_full + pos_total
+        sheet.write(row, 3, 'GRAND SALES', header_format)
+        sheet.write(row, 4, grand_sale_total, title_format)
+        row += 3   
+######## ACCOUNT PAYMENTS #######
         sheet.write(row, 1, 'ADVANCE PAYMENTS', yellow_format)
         row += 2
         accpayments = {}
@@ -160,10 +195,14 @@ class DailySalesWizard(models.TransientModel):
         acc_total = 0
         for p in payments_acc:
             if p.journal_id.name == 'Customer Advance':
+                if p.payment_method_line_id.name == 'Cash':
+                    cash_total += payment.amount
+                else:
+                    card_total += payment.amount    
                 accpayments.setdefault(p.journal_id.type, 0)
                 accpayments[p.journal_id.type] += p.amount
                 acc_lines.append([
-                    sn, p.name, p.partner_id.name, p.amount, p.journal_id.name
+                    sn, p.name, p.partner_id.name, p.amount, p.payment_method_line_id.name
                 ])
                 acc_total += p.amount
                 sn += 1
@@ -187,9 +226,16 @@ class DailySalesWizard(models.TransientModel):
         row += 3
 
         ######## GRAND TOTAL ###########
-        grand_total = pos_total + sale_total_full + acc_total
-        sheet.write(row, 2, 'GRAND TOTAL', header_format)
-        sheet.write(row, 3, grand_total, title_format)
+        
+        sheet.write(row+1, 2, 'TOTAL CASH COLLECTION', header_format)
+        sheet.write(row+1, 3, cash_total, title_format)
+
+        sheet.write(row+2, 2, 'TOTAL VISA COLLECTION', header_format)
+        sheet.write(row+2, 3, card_total, title_format)
+
+        sheet.write(row+4, 2, 'GRAND TOTAL', header_format)
+        sheet.write(row+4, 3, cash_total + card_total, title_format)
+
         all_rows = []
         
         # Add headers for POS section

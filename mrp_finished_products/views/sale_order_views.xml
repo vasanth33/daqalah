@@ -36,6 +36,11 @@
 		</field>
 	</record>
 
+    <record id="group_sale_approver" model="res.groups">
+        <field name="name">Sale Order Approver</field>
+        <field name="category_id" ref="base.module_category_sales_sales"/>
+    </record>
+    
 	<record id="view_sale_order_form_inherit_finished" model="ir.ui.view">
 		<field name="name">sale.order.form.finished.line</field>
 		<field name="model">sale.order</field>
@@ -57,6 +62,30 @@
 				<field name="amount_received" invisible="1"/>
                 <field name="balance" invisible="1"/>
 			</field>
+            <xpath expr="//header" position="inside">
+                <!-- Send for Approval -->
+                <button name="action_send_for_approval" type="object"
+                        string="Send for Approval"
+                        class="btn-primary"
+                        invisible="state != 'sale'"
+                        />
+
+                <!-- Approve -->
+                <button name="action_approve_order" type="object"
+                        string="Approve Order"
+                        class="btn-success"
+                        invisible="state != 'in_approval'"
+                        groups="mrp_finished_products.group_sale_approver"/>
+            </xpath>
+
+            <xpath expr="//sheet" position="attributes">
+            	<attribute name="readonly">state in ('sale', 'in_approval')</attribute>
+            </xpath>
+            
+            <!-- Add new state to the statusbar -->
+<!--            <xpath expr="//field[@name='state']" position="attributes">
+                <attribute name="statusbar_visible">draft,sent,sale,in_approval,done,cancel</attribute>
+            </xpath>-->
 			<xpath expr="//field[@name='partner_id']" position="attributes">
             	<attribute name="domain">[('customer_rank', '>', 0)]</attribute>
         	</xpath>
