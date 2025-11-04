@@ -137,12 +137,12 @@
 		<field name="inherit_id" ref="sale.view_sales_order_filter" />
 		<field name="arch" type="xml">
 			<field name="name" position="before">
-				<field name="bill_number" />
+				<field name="bill_number_full" />
 				<field name="barcode" />
 			</field>
 			<xpath expr="//search/group" position="inside">
-				<filter string="Bill Number" name="bill_number"
-					context="{'group_by':'bill_number'}" />
+				<filter string="Bill Number" name="bill_number_full"
+					context="{'group_by':'bill_number_full'}" />
 				<filter string="Barcoder" name="barcode"
 					context="{'group_by':'barcode'}" />
 			</xpath>
@@ -155,7 +155,7 @@
 		<field name="inherit_id" ref="sale.view_order_tree" />
 		<field name="arch" type="xml">
 			<field name="company_id" position="after">
-				<field name="bill_number" optional="show" />
+				<field name="bill_number_full" optional="show" />
 			</field>
 		</field>
 	</record>
