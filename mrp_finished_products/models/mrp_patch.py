@@ -109,7 +109,7 @@ class MrpProduction(models.Model):
             route = self.env.ref('purchase_stock.route_warehouse0_buy')
             categ = self.env['pos.category'].sudo().search([('name','=','Kandura Items')],limit=1)
             if sale_order_id:
-                name = f"{template.name} - {sale_order_id.partner_id.name} - {sale_order_id.bill_number} - {sale_order_id.partner_id.phone}"
+                name = f"{template.name} - {sale_order_id.partner_id.name} - {sale_order_id.bill_number_full} - {sale_order_id.partner_id.phone}"
             else:
                 name = f"{template.name}"
             if sale_order_id:

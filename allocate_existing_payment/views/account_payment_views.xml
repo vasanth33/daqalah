@@ -13,7 +13,7 @@
         <field name="inherit_id" ref="account.view_account_payment_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
-                <button name="%(action_allocate_existing_payment)d" type="action" string="Allocate to Invoices" class="oe_highlight" groups="account.group_account_invoice" invisible="state not in ('paid', 'in_process')"/>
+                <button name="%(action_allocate_existing_payment)d" type="action" string="Allocate to Invoices" class="oe_highlight" />
             </xpath>
         </field>
     </record>

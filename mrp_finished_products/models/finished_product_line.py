@@ -24,7 +24,7 @@ class ResPartner(models.Model):
     @api.model
     def _search_bill_number(self, operator, value):
         # Find all Sale Orders with matching bill number
-        sale_orders = self.env['sale.order'].search([('bill_number', operator, value)])
+        sale_orders = self.env['sale.order'].search([('bill_number_full', operator, value)])
         partner_ids = sale_orders.mapped('partner_id').ids
         return [('id', 'in', partner_ids)]
 
@@ -64,7 +64,7 @@ class ManufacturingFinishedLine(models.Model):
     tailor_id = fields.Many2one('hr.employee')
     quantity = fields.Integer(default=1)
     date = fields.Date()
-    bill_number = fields.Char(related='sale_order_id.bill_number')
+    bill_number = fields.Char(related='sale_order_id.bill_number_full')
     
 
     def action_mark_in_transit(self):

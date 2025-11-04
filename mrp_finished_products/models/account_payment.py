@@ -150,7 +150,7 @@ class AccountPaymentRegister(models.TransientModel):
             if so_name and so_name.startswith("S"):
                 sale_order = self.env['sale.order'].search([('name','=',so_name)])
                 if sale_order:
-                    bill_number = sale_order.bill_number or ''
+                    bill_number = sale_order.bill_number_full or ''
                     sales_person_id = sale_order.sales_person_id.id if sale_order.sales_person_id else False
                     # vals.update({'bill_number': bill_number,'sales_person_id':sales_person_id})
         return vals
