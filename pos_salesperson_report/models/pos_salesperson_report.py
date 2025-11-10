@@ -102,8 +102,8 @@ class PosSalespersonReportWizard(models.TransientModel):
             'date':self.date.strftime("%Y-%m-%d"),
             'pos_total': pos_order_total,
             'sale_total': sales_order_total,
-            'payment_bank': cash_total,
-            'payment_cash': card_total,
+            'payment_bank': card_total,
+            'payment_cash': cash_total,
             'pos_records': salesperson_data,
         }
         return report_data
