@@ -64,7 +64,7 @@ class PosSalespersonReportWizard(models.TransientModel):
         for payment in payment_ids:
             if payment.journal_id.name != 'Customer Advance':
                 sale_amount = 0.0
-                if payment.payment_method_id.name == 'Cash':
+                if payment.payment_method_line_id.name == 'Cash':
                     if payment.payment_type == 'outbound':
                         cash_total -= payment.amount
                         sale_total -= payment.amount
@@ -82,22 +82,22 @@ class PosSalespersonReportWizard(models.TransientModel):
                         card_total += payment.amount   
                         sale_total += payment.amount   
                         sales_order_total += payment.amount  
-            sales_persons =  pos_orders.mapped('user_id')    
-            salesperson_data = []
-            for sp in sales_persons:
-                sp_pos_orders = self.env['pos.order'].search([
-                                ('date_order', '>=', f'{self.date} 00:00:00'),
-                                ('date_order', '<=', f'{self.date} 23:59:59'),
-                                ('state', '!=', 'draft'),('user_id','=',sp.id)
-                                ])      
-                sp_total = 0
-                for order in sp_pos_orders:
-                    sp_total += order.amount_paid
-                    
-                salesperson_data.append({
-                'salesperson': sp.name,
-                'total_sales': sp_total,
-                })
+        sales_persons =  pos_orders.mapped('user_id')    
+        salesperson_data = []
+        for sp in sales_persons:
+            sp_pos_orders = self.env['pos.order'].search([
+                            ('date_order', '>=', f'{self.date} 00:00:00'),
+                            ('date_order', '<=', f'{self.date} 23:59:59'),
+                            ('state', '!=', 'draft'),('user_id','=',sp.id)
+                            ])      
+            sp_total = 0
+            for order in sp_pos_orders:
+                sp_total += order.amount_paid
+                
+            salesperson_data.append({
+            'salesperson': sp.name,
+            'total_sales': sp_total,
+            })
         report_data = {
             'date':self.date.strftime("%Y-%m-%d"),
             'pos_total': pos_order_total,
