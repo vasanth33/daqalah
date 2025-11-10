@@ -65,13 +65,13 @@ class SaleOrder(models.Model):
             
             if rec.state in ('sale', 'in_approval') and not is_approver:
                 # Allow sending for approval only (sale → in_approval)
-                if 'state' in vals and vals.get('state') == 'in_approval':
-                    continue
+                #if 'state' in vals and vals.get('state') == 'in_approval':
+                    #continue
                 # Allow chatter updates
                 safe_fields = {'message_follower_ids', 'activity_ids', 'activity_state'}
                 restricted_fields = set(vals.keys()) - safe_fields
-                if restricted_fields:
-                    raise UserError(_("You cannot modify a confirmed or approval-pending Sale Order."))
+                #if restricted_fields:
+                    #raise UserError(_("You cannot modify a confirmed or approval-pending Sale Order."))
 
         return super(SaleOrder, self).write(vals)
     

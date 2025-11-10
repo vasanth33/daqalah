@@ -184,6 +184,15 @@ class AccountPartialReconcile(models.Model):
                     invoice.write({'origin_payment_id': [(4, payment.id)]})
         return records
 
+class AccountMove(models.Model):
+    _inherit = 'account.move'
+
+    def _get_invoice_in_payment_state(self):
+        # OVERRIDE to enable the 'in_payment' state on invoices.
+        return 'paid'
+
+
+
 class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
 

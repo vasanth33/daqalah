@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tree View -->
+    <record id="view_pos_salesperson_report_tree" model="ir.ui.view">
+        <field name="name">pos.salesperson.report.list</field>
+        <field name="model">report.pos.salesperson</field>
+        <field name="arch" type="xml">
+            <list string="POS Salesperson Report" create="false" edit="false" delete="false">
+                <field name="date"/>
+                <field name="salesperson_id"/>
+                <field name="session_id"/>
+                <field name="order_count" sum="Total Orders"/>
+                <field name="total_sales" sum="Total Sales"/>
+                <field name="payment_bank" sum="Total Bank"/>
+                <field name="payment_cash" sum="Total Cash"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_pos_salesperson_report_search" model="ir.ui.view">
+        <field name="name">pos.salesperson.report.search</field>
+        <field name="model">report.pos.salesperson</field>
+        <field name="arch" type="xml">
+            <search string="POS Salesperson Report">
+                <field name="date"/>
+                <field name="salesperson_id"/>
+                <field name="session_id"/>
+                <filter string="Today" name="today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="This Week" name="week" domain="[('date', '&gt;=', (context_today() - datetime.timedelta(days=context_today().weekday())).strftime('%Y-%m-%d'))]"/>
+                <filter string="This Month" name="month" domain="[('date', '&gt;=', (context_today().replace(day=1)).strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Date" name="group_by_date" context="{'group_by': 'date'}"/>
+                    <filter string="Salesperson" name="group_by_salesperson" context="{'group_by': 'salesperson_id'}"/>
+                    <filter string="Session" name="group_by_session" context="{'group_by': 'session_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Pivot View -->
+    <record id="view_pos_salesperson_report_pivot" model="ir.ui.view">
+        <field name="name">pos.salesperson.report.pivot</field>
+        <field name="model">report.pos.salesperson</field>
+        <field name="arch" type="xml">
+            <pivot string="POS Salesperson Analysis">
+                <field name="date" type="row"/>
+                <field name="salesperson_id" type="row"/>
+                <field name="total_sales" type="measure"/>
+                <field name="payment_bank" type="measure"/>
+                <field name="payment_cash" type="measure"/>
+                <field name="order_count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Graph View -->
+    <record id="view_pos_salesperson_report_graph" model="ir.ui.view">
+        <field name="name">pos.salesperson.report.graph</field>
+        <field name="model">report.pos.salesperson</field>
+        <field name="arch" type="xml">
+            <graph string="POS Salesperson Analysis" type="bar">
+                <field name="salesperson_id"/>
+                <field name="total_sales" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Wizard Form View -->
+    <record id="view_pos_salesperson_report_wizard_form" model="ir.ui.view">
+        <field name="name">pos.salesperson.report.wizard.form</field>
+        <field name="model">pos.salesperson.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="POS Salesperson Report">
+                <group>
+                    <group>
+                         <field name="date"/>
+                        <!--<field name="date_from"/>
+                        <field name="date_to"/>-->
+                    </group>
+                    <group>
+                        <field name="salesperson_ids" widget="many2many_tags"/>
+<!--                        <field name="session_ids" widget="many2many_tags"/>
+-->                    </group>
+                </group>
+                <footer>
+<!--                    <button name="action_generate_report" string="Generate Report" type="object" class="btn-primary"/>
+-->                    <button name="action_print_report" string="Print PDF" type="object" class="oe_highlight"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_pos_salesperson_report_wizard" model="ir.actions.act_window">
+        <field name="name">Generate POS Salesperson Report</field>
+        <field name="res_model">pos.salesperson.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu Items -->
+    <menuitem id="menu_pos_salesperson_report_wizard"
+              name="Generate Salesperson Report"
+              parent="point_of_sale.menu_point_root"
+              action="action_pos_salesperson_report_wizard"
+              sequence="11"/>
+</odoo>
