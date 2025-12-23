@@ -18,7 +18,7 @@
 		</field>
 	</record>
 
-	<record id="res_partner_view_payment_buttons" model="ir.ui.view">
+<!--	<record id="res_partner_view_payment_buttons" model="ir.ui.view">
 		<field name="name">res.partner.view.payment.buttons</field>
 		<field name="model">res.partner</field>
 		<field name="inherit_id" ref="base.view_partner_form" />
@@ -35,7 +35,7 @@
 			</div>
 		</field>
 	</record>
-
+-->
     <record id="group_sale_approver" model="res.groups">
         <field name="name">Sale Order Approver</field>
         <field name="category_id" ref="base.module_category_sales_sales"/>
@@ -160,5 +160,16 @@
 		</field>
 	</record>
 
+    <record id="view_order_form_editable_total" model="ir.ui.view">
+        <field name="name">sale.order.form.editable.total</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Make the Subtotal column editable in the order lines tree -->
+            <xpath expr="//field[@name='order_line']/form/group/group/field[@name='price_subtotal']" position="attributes">
+                <attribute name="readonly">0</attribute>
+            </xpath>
+        </field>
+    </record>
 
 </odoo>
