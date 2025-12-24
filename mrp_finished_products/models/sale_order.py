@@ -197,6 +197,11 @@ class SaleOrderLine(models.Model):
         store=True,
         readonly=False,  # Make it editable
     )
+    price_total = fields.Monetary(
+        string="Total",
+        compute='_compute_amount',readonly=False,
+        store=True, precompute=True)
+
 
     @api.onchange('price_subtotal')
     def _onchange_price_subtotal(self):
@@ -205,6 +210,15 @@ class SaleOrderLine(models.Model):
             if line.product_uom_qty and line.product_uom_qty != 0:
                 # Calculate new unit price based on total and quantity
                 line.price_unit = line.price_subtotal / line.product_uom_qty
+
+    @api.onchange('price_total')
+    def _onchange_price_total(self):
+        """Recalculate unit price when total is changed manually"""
+        for line in self:
+            if line.product_uom_qty and line.product_uom_qty != 0:
+                # Calculate new unit price based on total and quantity
+                line.price_unit = line.price_total / line.product_uom_qty
+
 
     @api.depends('product_uom_qty', 'discount', 'price_unit', 'tax_id')
     def _compute_amount(self):
@@ -215,7 +229,8 @@ class SaleOrderLine(models.Model):
         for line in self:
             # Check if price_subtotal was manually set
             if not line._origin or line._origin.price_subtotal != line.price_subtotal:
-                # If manually changed, skip normal computation
+                continue
+            if not line._origin or line._origin.price_total != line.price_total:
                 continue
             
             # Normal computation
@@ -239,5 +254,6 @@ class SaleOrderLine(models.Model):
             if line.product_uom_qty and line.price_unit:
                 price = line.price_unit * (1 - (line.discount or 0.0) / 100.0)
                 line.price_subtotal = price * line.product_uom_qty
+                line.price_total = price * line.product_uom_qty
                 
                 
