@@ -187,57 +187,57 @@ class SaleOrder(models.Model):
         return super(SaleOrder, self).action_confirm()
 
 
-# class SaleOrderLine(models.Model):
-#     _inherit = 'sale.order.line'
-#
-#     # Make price_subtotal editable by storing it
-#     price_subtotal = fields.Monetary(
-#         string="Subtotal",
-#         compute='_compute_amount',
-#         store=True,
-#         readonly=False,  # Make it editable
-#     )
-#
-#     @api.onchange('price_subtotal')
-#     def _onchange_price_subtotal(self):
-#         """Recalculate unit price when total is changed manually"""
-#         for line in self:
-#             if line.product_uom_qty and line.product_uom_qty != 0:
-#                 # Calculate new unit price based on total and quantity
-#                 line.price_unit = line.price_subtotal / line.product_uom_qty
-#
-#     @api.depends('product_uom_qty', 'discount', 'price_unit', 'tax_id')
-#     def _compute_amount(self):
-#         """
-#         Compute the amounts of the SO line.
-#         Override to handle manual total input
-#         """
-#         for line in self:
-#             # Check if price_subtotal was manually set
-#             if not line._origin or line._origin.price_subtotal != line.price_subtotal:
-#                 # If manually changed, skip normal computation
-#                 continue
-#
-#             # Normal computation
-#             tax_results = self.env['account.tax']._compute_taxes([
-#                 line._convert_to_tax_base_line_dict()
-#             ])
-#             totals = list(tax_results['totals'].values())[0]
-#             amount_untaxed = totals['amount_untaxed']
-#             amount_tax = totals['amount_tax']
-#
-#             line.update({
-#                 'price_subtotal': amount_untaxed,
-#                 'price_tax': amount_tax,
-#                 'price_total': amount_untaxed + amount_tax,
-#             })
-#
-#     @api.onchange('product_uom_qty', 'price_unit', 'discount')
-#     def _onchange_standard_fields(self):
-#         """Recalculate total when quantity, price, or discount changes"""
-#         for line in self:
-#             if line.product_uom_qty and line.price_unit:
-#                 price = line.price_unit * (1 - (line.discount or 0.0) / 100.0)
-#                 line.price_subtotal = price * line.product_uom_qty
-#
-#
+class SaleOrderLine(models.Model):
+    _inherit = 'sale.order.line'
+
+    # Make price_subtotal editable by storing it
+    price_subtotal = fields.Monetary(
+        string="Subtotal",
+        compute='_compute_amount',
+        store=True,
+        readonly=False,  # Make it editable
+    )
+
+    @api.onchange('price_subtotal')
+    def _onchange_price_subtotal(self):
+        """Recalculate unit price when total is changed manually"""
+        for line in self:
+            if line.product_uom_qty and line.product_uom_qty != 0:
+                # Calculate new unit price based on total and quantity
+                line.price_unit = line.price_subtotal / line.product_uom_qty
+
+    @api.depends('product_uom_qty', 'discount', 'price_unit', 'tax_id')
+    def _compute_amount(self):
+        """
+        Compute the amounts of the SO line.
+        Override to handle manual total input
+        """
+        for line in self:
+            # Check if price_subtotal was manually set
+            if not line._origin or line._origin.price_subtotal != line.price_subtotal:
+                # If manually changed, skip normal computation
+                continue
+            
+            # Normal computation
+            tax_results = self.env['account.tax']._compute_taxes([
+                line._convert_to_tax_base_line_dict()
+            ])
+            totals = list(tax_results['totals'].values())[0]
+            amount_untaxed = totals['amount_untaxed']
+            amount_tax = totals['amount_tax']
+
+            line.update({
+                'price_subtotal': amount_untaxed,
+                'price_tax': amount_tax,
+                'price_total': amount_untaxed + amount_tax,
+            })
+
+    @api.onchange('product_uom_qty', 'price_unit', 'discount')
+    def _onchange_standard_fields(self):
+        """Recalculate total when quantity, price, or discount changes"""
+        for line in self:
+            if line.product_uom_qty and line.price_unit:
+                price = line.price_unit * (1 - (line.discount or 0.0) / 100.0)
+                line.price_subtotal = price * line.product_uom_qty
+                
+                

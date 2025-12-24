@@ -160,16 +160,16 @@
 		</field>
 	</record>
 
-<!--    <record id="view_order_form_editable_total" model="ir.ui.view">
+    <record id="view_order_form_editable_total" model="ir.ui.view">
         <field name="name">sale.order.form.editable.total</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
-             Make the Subtotal column editable in the order lines tree 
+            <!-- Make the Subtotal column editable in the order lines tree -->
             <xpath expr="//field[@name='order_line']/form/group/group/field[@name='price_subtotal']" position="attributes">
                 <attribute name="readonly">0</attribute>
             </xpath>
         </field>
-    </record>-->
+    </record>
 
 </odoo>
