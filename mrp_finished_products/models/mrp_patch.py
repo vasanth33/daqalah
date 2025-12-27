@@ -13,6 +13,8 @@ class MrpProduction(models.Model):
         string="Finished Products"
     )
     sale_id = fields.Many2one('sale.order')
+    tailor_id = fields.Many2one('hr.employee', string='Tailor', domain="[('is_tailor','=',True)]")
+
     
 
     def action_print_job_sheet(self):
@@ -153,6 +155,7 @@ class MrpProduction(models.Model):
                         'state': 'ready_to_dispatch',
                         'date': datetime.today(),
                         'quantity':mo.qty_producing,
+                        'tailor_id':mo.tailor_id.id,
                     })
                     prod_lst.append(new_product.barcode)   
             factory_company = self.env['res.company'].search([('name','=','FACTORY')], limit=1)         

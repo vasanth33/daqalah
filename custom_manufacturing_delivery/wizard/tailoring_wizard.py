@@ -13,7 +13,8 @@ class TailoringWizard(models.TransientModel):
         line_id = self.env['manufacturing.finished.line'].sudo().search([('mo_id','=',self.production_id.id)], limit=1)
         if line_id:
             line_id.tailor_id = self.tailor_id.id
-            line_id.state = 'in_transit'
+            line_id.state = 'tailoring'
         self.production_id.write({'state': 'in_transit'})
+        self.production_id.write({'tailor_id': self.tailor_id.id})
         self.production_id.sale_id.write({'product_state': 'in_transit'})
         return {'type': 'ir.actions.act_window_close'}
