@@ -84,12 +84,12 @@
 								<td style="text-align:left; padding:4px;">
 									Bill Number:</td>
 								<td style="text-align:left; padding:4px;">
-									<span t-esc="(o.bill_number or '') + ' - ' + (o.bill_number_value or '')"/>
+									<span t-esc="(o.sale_id.bill_number or '') + ' - ' + (o.sale_id.bill_number_value or '')"/>
 								</td>
 								<td style="text-align:left; padding:4px;">Order
 									Date:</td>
 								<td style="text-align:left; padding:4px;">
-									<span t-field="o.date_order" />
+									<span t-field="o.sale_id.date_order" />
 								</td>
 							</tr>
 
@@ -100,21 +100,21 @@
 									No :</td>
 								<td
 									style="width:35%; text-align:left; padding:4px;">
-									<span t-field="o.name" />
+									<span t-field="o.sale_id.name" />
 								</td>
 								<td
 									style="width:15%; text-align:left; padding:4px;">Completion
 									Date:</td>
 								<td
 									style="width:35%; text-align:left; padding:4px;">
-									<span t-field="o.fcl_date" />
+									<span t-field="o.sale_id.fcl_date" />
 								</td>
 							</tr>
 							<tr>
 								<td style="text-align:left; padding:4px;">Product
 									Code:</td>
 								<td style="text-align:left; padding:4px;">
-									<t t-foreach="o.order_line" t-as="line">
+									<t t-foreach="o.sale_id.order_line" t-as="line">
 										<span
 											t-field="line.product_id.display_name" />
 										<br />
@@ -123,14 +123,14 @@
 								<td style="text-align:left; padding:4px;">Delivery
 									Date:</td>
 								<td style="text-align:left; padding:4px;">
-									<span t-field="o.del_date" />
+									<span t-field="o.sale_id.del_date" />
 								</td>
 							</tr>
 							<tr>
 								<td style="text-align:left; padding:4px;">
 									Customer:</td>
 								<td style="text-align:left; padding:4px;">
-									<span t-field="o.partner_id.name" />
+									<span t-field="o.sale_id.partner_id.name" />
 								</td>
 								<td></td>
 								<td></td>

@@ -12,7 +12,11 @@ class MrpProduction(models.Model):
         'mo_id',
         string="Finished Products"
     )
+    sale_id = fields.Many2one('sale.order')
     
+
+    def action_print_job_sheet(self):
+        return self.env.ref('mrp_finished_products.action_report_job_sheet').report_action(self)
 
     def _generate_unique_barcode(self):
         existing_barcodes = set(self.env['product.product'].search([]).mapped('barcode'))
@@ -54,7 +58,7 @@ class MrpProduction(models.Model):
         product_model = self.env['product.product']
         stock_picking = self.env['stock.picking']
         stock_move = self.env['stock.move']
-    
+        res = super().button_mark_done()
         for mo in self:
             # Remove existing draft delivery orders
             source = mo.origin 
@@ -149,7 +153,8 @@ class MrpProduction(models.Model):
                         'date': datetime.today(),
                         'quantity':mo.qty_producing,
                     })
-                    prod_lst.append(new_product.barcode)    
+                    prod_lst.append(new_product.barcode)   
+            factory_company = self.env['res.company'].search([('name','=','FACTORY')], limit=1)         
             picking_type = self.env.ref('stock.picking_type_out')        
             transit_picking_type = self.env.ref('stock.picking_type_internal')
             cust_location = self.env.ref('stock.stock_location_customers')
@@ -158,46 +163,48 @@ class MrpProduction(models.Model):
             delivery_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',sale_order_id.company_id.id),('code','=','outgoing'),('sequence_code','=','OUT')],limit=1)
             internal_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',sale_order_id.company_id.id),('code','=','internal')],limit=1)
             mo_internal_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',mo.company_id.id),('code','=','internal')],limit=1)
+            factory_internal_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',factory_company.id),('code','=','internal')],limit=1)
             # if branch_code == 'ABU': 
             if company_id.name == 'ABU DHABI':     
-                transit_delivery = stock_picking.sudo().create({
-                    'picking_type_id': mo_internal_picking_type.id,
+                # transit_delivery = stock_picking.sudo().create({
+                #     'picking_type_id': mo_internal_picking_type.id,
+                #     'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
+                #     'origin': mo.origin,
+                #     'sale_id':sale_order_id.id,
+                #     'location_id': self.location_dest_id.id,
+                #     'location_dest_id': transit_location.id if transit_location else False,
+                #     # 'branch_id':sale_order_id.branch_id.id,
+                #     'company_id':mo.company_id.id,
+                #     'is_processed':True,
+                #     'sequence':1,
+                #     'show_in_list':True,
+                #     'mrp_id':mo.id,
+                #     'state':'draft',
+                #     'move_ids_without_package': [(0, 0, {
+                #         'name': p.name,
+                #         'product_id': p.id,
+                #         'product_uom_qty': mo.qty_producing,
+                #         'product_uom': 1,
+                #         'location_id': self.location_dest_id.id,
+                #         'location_dest_id': transit_location.id if transit_location else False,
+                #     }) for p in new_products]
+                # })
+                #
+                # transit_delivery.write({'state':'draft'}) 
+                store_delivery = stock_picking.sudo().create({
+                    'picking_type_id': factory_internal_picking_type.id,
                     'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
                     'origin': mo.origin,
                     'sale_id':sale_order_id.id,
                     'location_id': self.location_dest_id.id,
-                    'location_dest_id': transit_location.id if transit_location else False,
+                    'location_dest_id': abu_stock_location.id,
                     # 'branch_id':sale_order_id.branch_id.id,
-                    'company_id':mo.company_id.id,
+                    'company_id':factory_company.id,
                     'is_processed':True,
                     'sequence':1,
                     'show_in_list':True,
-                    'mrp_id':mo.id,
-                    'state':'draft',
-                    'move_ids_without_package': [(0, 0, {
-                        'name': p.name,
-                        'product_id': p.id,
-                        'product_uom_qty': mo.qty_producing,
-                        'product_uom': 1,
-                        'location_id': self.location_dest_id.id,
-                        'location_dest_id': transit_location.id if transit_location else False,
-                    }) for p in new_products]
-                })
-                
-                transit_delivery.write({'state':'draft'}) 
-                store_delivery = stock_picking.sudo().create({
-                    'picking_type_id': internal_picking_type.id,
-                    'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
-                    'origin': mo.origin,
-                    'sale_id':sale_order_id.id,
-                    'location_id': transit_location.id if transit_location else False,
-                    'location_dest_id': abu_stock_location.id,
-                    # 'branch_id':sale_order_id.branch_id.id,
-                    'company_id':sale_order_id.company_id.id,
-                    'is_processed':True,
-                    'sequence':2,
-                    'show_in_list':False,
-                    'state':'draft',
+                    'is_factory':True,
+                    'state':'in_transit',
                     'mrp_id':mo.id,
                     'move_ids_without_package': [(0, 0, {
                         'name': p.name,
@@ -205,34 +212,34 @@ class MrpProduction(models.Model):
                         'product_uom_qty': mo.qty_producing,
                         'quantity':mo.qty_producing,
                         'product_uom': 1,
-                        'location_id': transit_location.id if transit_location else False,
+                        'location_id': self.location_dest_id.id,
                         'location_dest_id': abu_stock_location.id,
                     }) for p in new_products]
                 })
-                store_delivery.write({'state':'waiting'}) 
-                cust_delivery = stock_picking.sudo().create({
-                    'picking_type_id': delivery_picking_type.id,
-                    'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
-                    'origin': mo.origin,
-                    'sale_id':sale_order_id.id,
-                    'location_id': abu_stock_location.id,
-                    'location_dest_id': cust_location.id,
-                    # 'branch_id':sale_order_id.branch_id.id,
-                    'company_id':sale_order_id.company_id.id,
-                    'is_processed':True,
-                    'sequence':3,
-                    'show_in_list':False,
-                    'state':'waiting',
-                    'mrp_id':mo.id,
-                    'move_ids_without_package': [(0, 0, {
-                        'name': p.name,
-                        'product_id': p.id,
-                        'product_uom_qty': mo.qty_producing,
-                        'product_uom': 1,
-                        'location_id': abu_stock_location.id,
-                        'location_dest_id': cust_location.id,
-                    }) for p in new_products]
-                })                
+                store_delivery.write({'state':'in_transit'}) 
+                # cust_delivery = stock_picking.sudo().create({
+                #     'picking_type_id': delivery_picking_type.id,
+                #     'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
+                #     'origin': mo.origin,
+                #     'sale_id':sale_order_id.id,
+                #     'location_id': abu_stock_location.id,
+                #     'location_dest_id': cust_location.id,
+                #     # 'branch_id':sale_order_id.branch_id.id,
+                #     'company_id':sale_order_id.company_id.id,
+                #     'is_processed':True,
+                #     'sequence':2,
+                #     'show_in_list':False,
+                #     'state':'waiting',
+                #     'mrp_id':mo.id,
+                #     'move_ids_without_package': [(0, 0, {
+                #         'name': p.name,
+                #         'product_id': p.id,
+                #         'product_uom_qty': mo.qty_producing,
+                #         'product_uom': 1,
+                #         'location_id': abu_stock_location.id,
+                #         'location_dest_id': cust_location.id,
+                #     }) for p in new_products]
+                # })                
             quant = self.env['stock.quant'].sudo().search([('product_id','=',mo.product_id.id),('location_id','=', mo.location_dest_id.id)],limit=1)
             quant.quantity -= mo.product_qty
             # if branch_code != 'ABU': 
@@ -249,6 +256,7 @@ class MrpProduction(models.Model):
                     'is_processed':True,
                     'sequence':1,
                     'show_in_list':True,
+                    'is_factory':True,
                     'state':'draft',
                     'mrp_id':mo.id,
                     'move_ids_without_package': [(0, 0, {
@@ -260,36 +268,37 @@ class MrpProduction(models.Model):
                         'location_dest_id': alain_stock_location.id,
                     }) for p in new_products]
                 })
-                cust_delivery = stock_picking.sudo().create({
-                    'picking_type_id': delivery_picking_type.id,
-                    'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
-                    'origin': mo.origin,
-                    'sale_id':sale_order_id.id,
-                    'location_id': alain_stock_location.id,
-                    'location_dest_id': cust_location.id,
-                    # 'branch_id':sale_order_id.branch_id.id,
-                    'company_id':sale_order_id.company_id.id,
-                    'is_processed':True,
-                    'sequence':2,
-                    'show_in_list':False,
-                    'mrp_id':mo.id,
-                    'state':'waiting',
-                    'move_ids_without_package': [(0, 0, {
-                        'name': p.name,
-                        'product_id': p.id,
-                        'product_uom_qty': mo.qty_producing,
-                        'product_uom': 1,
-                        'location_id': alain_stock_location.id,
-                        'location_dest_id': cust_location.id,
-                    }) for p in new_products]
-            })
+            #     cust_delivery = stock_picking.sudo().create({
+            #         'picking_type_id': delivery_picking_type.id,
+            #         'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
+            #         'origin': mo.origin,
+            #         'sale_id':sale_order_id.id,
+            #         'location_id': alain_stock_location.id,
+            #         'location_dest_id': cust_location.id,
+            #         # 'branch_id':sale_order_id.branch_id.id,
+            #         'company_id':sale_order_id.company_id.id,
+            #         'is_processed':True,
+            #         'sequence':2,
+            #         'show_in_list':False,
+            #         'mrp_id':mo.id,
+            #         'state':'waiting',
+            #         'move_ids_without_package': [(0, 0, {
+            #             'name': p.name,
+            #             'product_id': p.id,
+            #             'product_uom_qty': mo.qty_producing,
+            #             'product_uom': 1,
+            #             'location_id': alain_stock_location.id,
+            #             'location_dest_id': cust_location.id,
+            #         }) for p in new_products]
+            # })
 
                 # if branch_code == 'ABU':
                 if company_id.name == 'ABU DHABI':     
                     delivery.write({'state':'waiting'}) 
                 else:
-                    delivery.write({'state':'draft'})     
-        return super().button_mark_done()
+                    delivery.write({'state':'draft'})  
+            mo.write({'state':'cutting'})             
+        return res
 
     def create(self, vals):
         production = super(MrpProduction, self).create(vals)
@@ -303,5 +312,15 @@ class MrpProduction(models.Model):
                 if operation_type:
                     production.picking_type_id = operation_type.id 
                     production.company_id = operation_type.company_id.id
+                    production.name = sale_order_line.order_id.bill_number_full
+                    production.date_finished = sale_order_line.order_id.fcl_date
+                    production.sale_id = sale_order_line.order_id.id
+                    production.state = 'progress'
         return production
+
+    def action_confirm(self):
+        res = super(MrpProduction, self).action_confirm()
+        for order in self:
+            order.state = 'cutting'    
+        return res
 

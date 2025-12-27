@@ -40,6 +40,8 @@
 			<field name="arch" type="xml">
 				<xpath expr="//field[@name='location_id']" position="after">
                     <field name="sequence" />
+                    <field name="is_factory" invisible ="1" />
+                    <field name="is_store" invisible ="1" />
 				</xpath>
 			</field>
         </record>

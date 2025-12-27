@@ -61,7 +61,7 @@ class ManufacturingFinishedLine(models.Model):
         ('in_store', 'In Store'),
         ('delivered', 'Delivered')
     ], string="State", default='stitching')
-    tailor_id = fields.Many2one('hr.employee')
+    tailor_id = fields.Many2one('hr.employee',domain="[('is_tailor','=',True)]")
     quantity = fields.Integer(default=1)
     date = fields.Date()
     bill_number = fields.Char(related='sale_order_id.bill_number_full')

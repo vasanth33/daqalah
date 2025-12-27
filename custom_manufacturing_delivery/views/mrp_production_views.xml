@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_form_view_inherit" model="ir.ui.view">
+        <field name="name">mrp.production.form.inherit</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="replace">
+                <field name="state" widget="statusbar" 
+                       statusbar_visible="draft,progress,cutting,tailoring,in_transit,done"/>
+            </xpath>
+		    <xpath expr="//button[@name='button_mark_done']" position="after">
+			    <button name="action_open_tailoring_wizard" 
+			        string="Tailoring" 
+			        type="object" 
+			        class="btn-primary"
+			        invisible="state != 'cutting'"
+			        groups="mrp.group_mrp_user"/>
+		   </xpath>              
+        </field>
+    </record>
+</odoo>

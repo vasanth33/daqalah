@@ -1,39 +1,51 @@
 <odoo>
     <!-- QWeb Template -->
-    <template id="delivery_note_template">
-        <t t-call="web.external_layout">
-            <t t-foreach="docs" t-as="o">
-                <div class="page">
-                    <main>
-                      <h2 style="text-align:center;">Delivery Note</h2>
-		            <p><strong>Date of Transfer:</strong> <span t-field="o.scheduled_date"/></p>
-		            <p><strong>SO Number:</strong> <span t-field="o.sale_id.name"/></p>
-		            <p><strong>Driver:</strong> <span t-field="o.driver_id.name"/></p>
-		            <p><strong>Checked By (Factory):</strong> <span t-field="o.mrp_checked_by.name"/></p>
-		            <p><strong>Received By:</strong> <span t-field="o.received_by"/></p>
-		            <br/>
-		            <table class="table table-sm table-bordered" style="width:100%; border-collapse: collapse;">
-		                <thead>
-		                    <tr>
-		                        <th style="border:1px solid black;"><b>Kandura Type</b></th>
-		                        <th style="border:1px solid black;"><b>Quantity</b></th>
-		                    </tr>
-		                </thead>
-		                <tbody>
-		                    <t t-foreach="o.sale_id.order_line" t-as="line">
-		                        <tr>
-		                            <td style="border:1px solid black;" t-esc="line.product_id.display_name"/>
-		                            <td style="border:1px solid black;" t-esc="line.product_uom_qty"/>
-		                        </tr>
-		                    </t>
-		                </tbody>
-		            </table>
-		            <br/>
-		            <p><strong>Total:</strong> <span t-field="o.sale_id.amount_total"/></p>
-                    </main>
+<template id="delivery_note_template">
+    <t t-call="web.external_layout">
+        <div class="page">
+            <main>
+                <h2 style="text-align:center;">Delivery Note</h2>
+                <br/>
+                <p><strong>Delivery Date:</strong> <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d')"/></p>
+                <br/>
+                <br/>
+                <table class="table table-sm table-bordered" style="width:100%; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th style="border:1px solid black;text-align:center;"><b>Bill Number</b></th>
+                            <th style="border:1px solid black;text-align:center;"><b>Fac. Delivery Date</b></th>
+                            <th style="border:1px solid black;text-align:center;"><b>Kandura Type</b></th>
+                            <th style="border:1px solid black;text-align:center;"><b>Quantity</b></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="docs" t-as="o">
+                            <t t-foreach="o.sale_id.order_line" t-as="line">
+                                <tr>
+                                    <td style="border:1px solid black;text-align:center;" t-esc="line.order_id.bill_number_full"/>
+                                    <td style="border:1px solid black;text-align:center;" t-esc="line.order_id.fcl_date"/>
+                                    <td style="border:1px solid black;text-align:center;" t-esc="line.product_id.display_name"/>
+                                    <td style="border:1px solid black;text-align:center;" t-esc="line.product_uom_qty"/>
+                                </tr>
+                            </t>
+                        </t>
+                    </tbody>
+                </table>
+                <br/><br/><br/><br/>
+                <div class="row">
+                    <div class="col-4">
+                        <strong>Driver:</strong> <span t-field="docs[0].driver_id.name"/>
+                    </div>
+                    <div class="col-4">
+                        <strong>Checked By (Factory):</strong> <span t-field="docs[0].mrp_checked_by.name"/>
+                    </div>
+                    <div class="col-4">
+                        <strong>Received By:</strong> <span t-field="docs[0].received_by"/>
+                    </div>
                 </div>
-            </t>
-        </t>
-    </template>
+            </main>
+        </div>
+    </t>
+</template>
 </odoo>
 

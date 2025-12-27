@@ -26,16 +26,19 @@ class StockPicking(models.Model):
     show_in_list = fields.Boolean(
         string='Show in List',
     )
+    is_factory = fields.Boolean()
+    is_store = fields.Boolean()
     
 
     def action_confirm(self):
-        # self._check_company()
-        self.mapped('package_level_ids').filtered(lambda pl: pl.state == 'draft' and not pl.move_ids)._generate_moves()
-        # call `_action_confirm` on every draft move
-        self.move_ids.filtered(lambda move: move.state == 'draft')._action_confirm()
-
-        # run scheduler for moves forecasted to not have enough in stock
-        self.move_ids.filtered(lambda move: move.state not in ('draft', 'cancel', 'done'))._trigger_scheduler()
+        for record in self:
+            # self._check_company()
+            record.mapped('package_level_ids').filtered(lambda pl: pl.state == 'draft' and not pl.move_ids)._generate_moves()
+            # call `_action_confirm` on every draft move
+            record.move_ids.filtered(lambda move: move.state == 'draft')._action_confirm()
+    
+            # run scheduler for moves forecasted to not have enough in stock
+            record.move_ids.filtered(lambda move: move.state not in ('draft', 'cancel', 'done'))._trigger_scheduler()
         return True
 
     
@@ -43,34 +46,35 @@ class StockPicking(models.Model):
         res = super()._action_done()
         move = False
         quantity = 1
-        if self.name and "POS" in self.name:
-            for move in self.move_ids:
-                finished_product = self.env['manufacturing.finished.line'].sudo().search([('product_id','=',self.product_id.id)])
-                if finished_product:
-                    sale_order = finished_product.sale_order_id
-                    sale_order.product_state = 'delivered'
-                    product_name = self.product_id.display_name.strip()
-                    if '-' in product_name:
-                        first_part = product_name.split('-')[0].strip()
-                        second_part = product_name.split('-')[1].strip()  # Get text before '-'
-                        words = first_part.split() + second_part.split() # Split into words
-                        base_product_name = ' - '.join(words[:2])  # Take first 2 words
-                    else:
-                        words = product_name.split()
-                        base_product_name = ' '.join(words[:2])
-                        
-                    matching_so_line = sale_order.order_line.filtered(
-                        lambda sol: sol.product_id.name.strip().startswith(base_product_name)
-                    )                
-                    if matching_so_line:
-                        so_line = matching_so_line[0]
-                        move.write({'sale_line_id': so_line.id})  # Link move to the matched SO line
-                        so_line.write({
-                            # 'qty_delivered': so_line.qty_delivered + quantity,
-                             'qty_delivered': so_line.product_uom_qty,
-
-                        })                
-                    return res
+        for record in self:
+            if record.name and "POS" in record.name:
+                for move in record.move_ids:
+                    finished_product = self.env['manufacturing.finished.line'].sudo().search([('product_id','=',record.product_id.id)])
+                    if finished_product:
+                        sale_order = finished_product.sale_order_id
+                        sale_order.product_state = 'delivered'
+                        product_name = record.product_id.display_name.strip()
+                        if '-' in product_name:
+                            first_part = product_name.split('-')[0].strip()
+                            second_part = product_name.split('-')[1].strip()  # Get text before '-'
+                            words = first_part.split() + second_part.split() # Split into words
+                            base_product_name = ' - '.join(words[:2])  # Take first 2 words
+                        else:
+                            words = product_name.split()
+                            base_product_name = ' '.join(words[:2])
+                            
+                        matching_so_line = sale_order.order_line.filtered(
+                            lambda sol: sol.product_id.name.strip().startswith(base_product_name)
+                        )                
+                        if matching_so_line:
+                            so_line = matching_so_line[0]
+                            move.write({'sale_line_id': so_line.id})  # Link move to the matched SO line
+                            so_line.write({
+                                # 'qty_delivered': so_line.qty_delivered + quantity,
+                                 'qty_delivered': so_line.product_uom_qty,
+    
+                            })                
+                        return res
         else:
             sale_order_lines_vals = []
             for move in self.move_ids:
@@ -113,80 +117,101 @@ class StockPicking(models.Model):
 
     
     def button_validate(self):
-        current_company = self.env.company
-        if self.location_id.usage == 'transit' and self.location_dest_id.usage == 'internal':
-            if current_company.name == 'FACTORY':
-                raise ValidationError('Person In Factory cannot be validate this Delivery !!!')
-        res = super().button_validate()
+        for record in self:
+            for i in record.move_ids_without_package:
+                i.quantity = i.product_uom_qty 
+            current_company = record.env.company
+            if record.location_id.usage == 'transit' and record.location_dest_id.usage == 'internal':
+                if current_company.name == 'FACTORY':
+                    raise ValidationError('Person In Factory cannot be validate this Delivery !!!')
+            finished_lines = self.env['manufacturing.finished.line'].search([
+                ('state', '!=', 'delivered')
+            ])
+            related_pickings = self.search([
+                    ('origin', '=', record.origin),
+                ], order='sequence')        
+            next_to_process = next((p.sequence for p in related_pickings if p.state not in ('done', 'cancel')),None)
+            if next_to_process and related_pickings:
+                for record in related_pickings:
+                    if record.sequence == next_to_process:
+                        record.show_in_list = True
+            for line in finished_lines:
+                if line.product_id.id in record.move_ids_without_package.mapped('product_id').ids:
+                    # state = line.update_state_from_picking(self)
+                    for picking in self:
+                        if picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'internal':
+                            line.state = 'in_store'
+                            # line.product_id.available_in_pos = True
+                            # line.product_id.product_tmpl_id.available_in_pos = True
+                            # line.product_id.write({'available_in_pos':True})
+                            # line.product_id.product_tmpl_id.write({'available_in_pos':True})
+                            line.sale_order_id.product_state = 'in_store' 
+                        elif picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'transit':
+                            line.state = 'in_store'
+                            # line.product_id.available_in_pos = True
+                            # line.product_id.product_tmpl_id.available_in_pos = True
+                            # line.product_id.write({'available_in_pos':True})
+                            # line.product_id.product_tmpl_id.write({'available_in_pos':True})
+                            line.sale_order_id.product_state = 'in_store' 
+                        elif picking.location_id.usage == 'internal' and picking.location_dest_id.usage == 'customer':
+                            # Store to customer
+                            line.state = 'delivered'
+                            line.product_id.available_in_pos = False
+                            line.product_id.sale_ok = False
+                            line.product_id.product_tmpl_id.available_in_pos = False
+                            line.product_id.write({'available_in_pos':False,'sale_ok':False})
+                            line.product_id.product_tmpl_id.write({'available_in_pos':False,'sale_ok':False})
+                            line.sale_order_id.product_state = 'delivered' 
+                        elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'customer':
+                            # Store to customer
+                            line.state = 'delivered'
+                            line.product_id.available_in_pos = False
+                            line.product_id.sale_ok = False
+                            line.product_id.product_tmpl_id.available_in_pos = False
+                            line.product_id.write({'available_in_pos':False,'sale_ok':False})
+                            line.product_id.product_tmpl_id.write({'available_in_pos':False,'sale_ok':False})
+                            line.sale_order_id.product_state = 'delivered' 
     
-        finished_lines = self.env['manufacturing.finished.line'].search([
-            ('state', '!=', 'delivered')
-        ])
-        related_pickings = self.search([
-                ('origin', '=', self.origin),
-            ], order='sequence')        
-        next_to_process = next((p.sequence for p in related_pickings if p.state not in ('done', 'cancel')),None)
-        if next_to_process and related_pickings:
-            for record in related_pickings:
-                if record.sequence == next_to_process:
-                    record.show_in_list = True
-        for line in finished_lines:
-            if line.product_id.id in self.move_ids_without_package.mapped('product_id').ids:
-                # state = line.update_state_from_picking(self)
-                for picking in self:
-                    if picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'internal':
-                        line.state = 'in_store'
-                        # line.product_id.available_in_pos = True
-                        # line.product_id.product_tmpl_id.available_in_pos = True
-                        # line.product_id.write({'available_in_pos':True})
-                        # line.product_id.product_tmpl_id.write({'available_in_pos':True})
-                        line.sale_order_id.product_state = 'in_store' 
-                    elif picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'transit':
-                        line.state = 'in_store'
-                        # line.product_id.available_in_pos = True
-                        # line.product_id.product_tmpl_id.available_in_pos = True
-                        # line.product_id.write({'available_in_pos':True})
-                        # line.product_id.product_tmpl_id.write({'available_in_pos':True})
-                        line.sale_order_id.product_state = 'in_store' 
-                    elif picking.location_id.usage == 'internal' and picking.location_dest_id.usage == 'customer':
-                        # Store to customer
-                        line.state = 'delivered'
-                        line.product_id.available_in_pos = False
-                        line.product_id.sale_ok = False
-                        line.product_id.product_tmpl_id.available_in_pos = False
-                        line.product_id.write({'available_in_pos':False,'sale_ok':False})
-                        line.product_id.product_tmpl_id.write({'available_in_pos':False,'sale_ok':False})
-                        line.sale_order_id.product_state = 'delivered' 
-                    elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'customer':
-                        # Store to customer
-                        line.state = 'delivered'
-                        line.product_id.available_in_pos = False
-                        line.product_id.sale_ok = False
-                        line.product_id.product_tmpl_id.available_in_pos = False
-                        line.product_id.write({'available_in_pos':False,'sale_ok':False})
-                        line.product_id.product_tmpl_id.write({'available_in_pos':False,'sale_ok':False})
-                        line.sale_order_id.product_state = 'delivered' 
-
-                    elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'internal':
-                        if picking.company_id.name =='ABU DHABI':
+                        elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'internal':
+                            if picking.company_id.name =='ABU DHABI':
+                                line.state = 'in_transit'
+                                line.sale_order_id.product_state = 'in_transit' 
+                            else:
+                                line.state = 'in_store'
+                                line.sale_order_id.product_state = 'in_store' 
+                        elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'transit':
+                            # if picking.company_id.name =='ABU DHABI':
                             line.state = 'in_transit'
                             line.sale_order_id.product_state = 'in_transit' 
-                        else:
-                            line.state = 'in_store'
-                            line.sale_order_id.product_state = 'in_store' 
-                    elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'transit':
-                        # if picking.company_id.name =='ABU DHABI':
-                        line.state = 'in_transit'
-                        line.sale_order_id.product_state = 'in_transit' 
-
-                    elif picking.location_dest_id.usage == 'transit' and picking.location_id.usage == 'internal':
-                        # if picking.company_id.name =='ABU DHABI':
-                        line.state = 'in_transit'
-                        line.sale_order_id.product_state = 'in_transit' 
-                        # else:
-                        #     line.state = 'in_store'
-                        #     line.sale_order_id.product_state = 'in_store' 
-        return res
+    
+                        elif picking.location_dest_id.usage == 'transit' and picking.location_id.usage == 'internal':
+                            # if picking.company_id.name =='ABU DHABI':
+                            line.state = 'in_transit'
+                            line.sale_order_id.product_state = 'in_transit' 
+                            # else:
+                            #     line.state = 'in_store'
+                            #     line.sale_order_id.product_state = 'in_store' 
+            if record.is_factory:   
+                new_picking = record.copy()
+                sale_order_id = self.env['sale.order'].sudo().search([('name','=',record.origin)], limit=1) 
+                cust_location = self.env.ref('stock.stock_location_customers')
+                delivery_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',sale_order_id.company_id.id),('code','=','outgoing'),('sequence_code','=','OUT')],limit=1)  
+                
+                if sale_order_id.company_id.name == 'ABU DHABI':   
+                    location = self.env['stock.location'].sudo().search([('usage','=','internal'),('barcode','=','ABUSTOCK')],limit=1)
+                if sale_order_id.company_id.name == 'AL AIN':   
+                    delivery_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',sale_order_id.company_id.id),('code','=','outgoing'),('sequence_code','=','OUT')],limit=1)  
+                    location = self.env['stock.location'].sudo().search([('usage','=','internal'),('barcode','=','ALAINSTOCK')],limit=1)
+                new_picking.picking_type_id = delivery_picking_type
+                new_picking.location_dest_id = cust_location.id
+                new_picking.location_id = location.id
+                new_picking.company_id = sale_order_id.company_id.id if sale_order_id else record.company_id.id
+                new_picking.sale_id = sale_order_id if sale_order_id else False 
+                new_picking.is_factory = False
+                new_picking.is_store = True
+                new_picking.show_in_list = True
+                new_picking.state = 'assigned'
+        return super().button_validate()
 
     @api.model
     def _create_picking_from_pos_order_lines(self, location_dest_id, lines, picking_type, partner=False):

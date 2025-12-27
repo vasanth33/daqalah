@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_tailoring_wizard_user,tailoring.wizard.user,model_tailoring_wizard,mrp.group_mrp_user,1,1,1,1
+access_tailoring_wizard_manager,tailoring.wizard.manager,model_tailoring_wizard,mrp.group_mrp_manager,1,1,1,1
+access_stock_picking_factory_user,access_stock_picking_factory_user,model_stock_picking,custom_manufacturing_delivery.group_factory_user,1,1,1,1
+access_stock_picking_store_user,access_stock_picking_store_user,model_stock_picking,custom_manufacturing_delivery.group_store_user,1,1,1,1

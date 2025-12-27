@@ -1,0 +1,9 @@
+eclipse.preferences.version=1
+encoding//custom_manufacturing_delivery/__init__.py=utf-8
+encoding//custom_manufacturing_delivery/__manifest__.py=utf-8
+encoding//custom_manufacturing_delivery/models/__init__.py=utf-8
+encoding//custom_manufacturing_delivery/models/mrp_production.py=utf-8
+encoding//custom_manufacturing_delivery/models/stock_picking.py=utf-8
+encoding//custom_manufacturing_delivery/wizard/__init__.py=utf-8
+encoding//custom_manufacturing_delivery/wizard/tailoring_wizard.py=utf-8
+encoding//mrp_finished_products/models/hr_employee.py=utf-8

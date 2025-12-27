@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Main Deliveries Menu -->
+    <menuitem id="menu_factory_deliveries_root"
+              name="Deliveries"
+              sequence="50"
+              groups="custom_manufacturing_delivery.group_factory_user,custom_manufacturing_delivery.group_store_user"
+              web_icon="stock,static/description/icon.png"/>
+
+    <!-- Factory In-Transit Deliveries Sub-menu -->
+    <menuitem id="menu_factory_deliveries_in_transit"
+              name="In-Transit Deliveries"
+              parent="menu_factory_deliveries_root"
+              action="action_stock_picking_in_transit"
+              groups="custom_manufacturing_delivery.group_factory_user"
+              sequence="20"/>
+
+    <!-- Factory Ready Deliveries Sub-menu -->
+    <menuitem id="menu_factory_deliveries_ready"
+              name="Moved to Store"
+              parent="menu_factory_deliveries_root"
+              action="action_stock_picking_in_transit_done"
+              groups="custom_manufacturing_delivery.group_factory_user"
+              sequence="30"/>
+
+    <!-- Store In-Transit Deliveries Sub-menu -->
+    <menuitem id="menu_store_deliveries_in_transit"
+              name="Make to Ready"
+              parent="menu_factory_deliveries_root"
+              action="action_stock_picking_store_ready"
+              groups="custom_manufacturing_delivery.group_store_user"
+              sequence="40"/>
+
+    <!-- Store Ready Deliveries Sub-menu -->
+    <menuitem id="menu_store_deliveries_ready"
+              name="Delivered to Customers"
+              parent="menu_factory_deliveries_root"
+              action="action_stock_picking_store_done"
+              groups="custom_manufacturing_delivery.group_store_user"
+              sequence="50"/>
+
+</odoo>

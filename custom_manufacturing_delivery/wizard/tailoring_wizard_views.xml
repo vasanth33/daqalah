@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="tailoring_wizard_form_view" model="ir.ui.view">
+        <field name="name">tailoring.wizard.form</field>
+        <field name="model">tailoring.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Assign Tailor">
+                <group>
+                    <field name="production_id" invisible="1"/>
+                    <field name="tailor_id" options="{'no_create': True}"/>
+                </group>
+                <footer>
+                    <button string="Assign" name="action_assign_tailor" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
