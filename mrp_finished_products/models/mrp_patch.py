@@ -301,7 +301,7 @@ class MrpProduction(models.Model):
                     delivery.write({'state':'waiting'}) 
                 else:
                     delivery.write({'state':'draft'})  
-            mo.write({'state':'done'})             
+            mo.write({'state':'in_transit'})             
         return res
 
     def create(self, vals):
