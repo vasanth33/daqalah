@@ -10,6 +10,7 @@ class StockPicking(models.Model):
             ('in_transit', 'In-Transit'),
         ],
     )
+    bill_number_full = fields.Char(string='Bill Number',related='sale_id.bill_number_full')
     
     def make_to_ready(self):
         for record in self:

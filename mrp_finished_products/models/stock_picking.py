@@ -211,6 +211,7 @@ class StockPicking(models.Model):
                 new_picking.is_store = True
                 new_picking.show_in_list = True
                 new_picking.state = 'assigned'
+                new_picking.scheduled_date = sale_order_id.del_date if sale_order_id else False
         return super().button_validate()
 
     @api.model

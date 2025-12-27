@@ -1,4 +1,4 @@
-from odoo import models, fields
+from odoo import models, fields,api
 import random
 import string
 from datetime import datetime, timedelta
@@ -127,6 +127,8 @@ class MrpProduction(models.Model):
                     'uom_id': 1,
                     'uom_po_id': 1,
                     'tracking': 'none',
+                    'sale_ok':False,
+                    'purchase_ok':False,
                     'lst_price':unit_price if unit_price > 0 else mo.product_id.lst_price,
                     # 'available_in_pos':True,
                     'is_storable':True,
@@ -210,6 +212,7 @@ class MrpProduction(models.Model):
                     'is_factory':True,
                     'state':'in_transit',
                     'mrp_id':mo.id,
+                    'scheduled_date':sale_order_id.del_date,
                     'move_ids_without_package': [(0, 0, {
                         'name': p.name,
                         'product_id': p.id,
@@ -257,6 +260,7 @@ class MrpProduction(models.Model):
                     'location_dest_id': alain_stock_location.id,
                     # 'branch_id':sale_order_id.branch_id.id,
                     'company_id':sale_order_id.company_id.id,
+                    'scheduled_date':sale_order_id.del_date,
                     'is_processed':True,
                     'sequence':1,
                     'show_in_list':True,
@@ -320,7 +324,26 @@ class MrpProduction(models.Model):
                     production.date_finished = sale_order_line.order_id.fcl_date
                     production.sale_id = sale_order_line.order_id.id
                     production.state = 'progress'
+                    production.write({'show_produce_all':False})
+                    production.show_produce_all = False
         return production
+
+    @api.depends('state', 'product_qty', 'qty_producing')
+    def _compute_show_produce(self):
+        for production in self:
+            if production.state == 'progress':
+                production.show_produce = False
+                production.show_produce_all = False
+            elif production.state == 'tailoring':
+                production.show_produce = True
+                production.show_produce_all = False
+            else:
+                production.show_produce = False
+                production.show_produce_all = False
+            # state_ok = production.state in ('confirmed', 'progress', 'to_close')
+            # qty_none_or_all = production.qty_producing in (0, production.product_qty)
+            # production.show_produce_all = state_ok and qty_none_or_all
+            # production.show_produce = state_ok and not qty_none_or_all
 
     def action_confirm(self):
         res = super(MrpProduction, self).action_confirm()
