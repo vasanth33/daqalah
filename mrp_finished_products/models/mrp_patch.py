@@ -16,6 +16,7 @@ class MrpProduction(models.Model):
     
 
     def action_print_job_sheet(self):
+        self.state = 'cutting'
         return self.env.ref('mrp_finished_products.action_report_job_sheet').report_action(self)
 
     def _generate_unique_barcode(self):
@@ -297,7 +298,7 @@ class MrpProduction(models.Model):
                     delivery.write({'state':'waiting'}) 
                 else:
                     delivery.write({'state':'draft'})  
-            mo.write({'state':'cutting'})             
+            mo.write({'state':'done'})             
         return res
 
     def create(self, vals):

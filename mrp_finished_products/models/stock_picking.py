@@ -192,7 +192,7 @@ class StockPicking(models.Model):
                             #     line.state = 'in_store'
                             #     line.sale_order_id.product_state = 'in_store' 
             if record.is_factory:   
-                new_picking = record.copy()
+                new_picking = record.sudo().copy()
                 sale_order_id = self.env['sale.order'].sudo().search([('name','=',record.origin)], limit=1) 
                 cust_location = self.env.ref('stock.stock_location_customers')
                 delivery_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',sale_order_id.company_id.id),('code','=','outgoing'),('sequence_code','=','OUT')],limit=1)  
