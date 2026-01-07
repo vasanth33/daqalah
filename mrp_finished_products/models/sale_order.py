@@ -19,6 +19,11 @@ class SaleOrder(models.Model):
     barcode = fields.Char()
     product_state = fields.Selection([
         ('stitching', 'Stitching'),
+        ('cutting', 'Cutting'),
+        ('tailoring', 'Tailoring'),
+        ('in_transit', 'In-Transit'),
+        ('ready', 'Ready'),
+        ('progress', 'In-Progress'),
         ('ready_to_dispatch', 'Ready To Dispatch'),
         ('in_transit', 'In Transit'),
         ('in_store', 'In Store'),
@@ -183,7 +188,7 @@ class SaleOrder(models.Model):
                     _("You cannot confirm this Sale Order because it contains more than one product Kandura Production !!.")
                 )
             order.expected_qty = mto_lines.product_uom_qty    
-            order.product_state = 'stitching'    
+            order.product_state = 'progress'    
         return super(SaleOrder, self).action_confirm()
 
 
