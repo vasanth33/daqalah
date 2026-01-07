@@ -1,13 +1,29 @@
 <odoo>
             <record id="action_man_job_sheet" model="ir.actions.report">
-            <field name="name">Man Job Sheet</field>
+            <field name="name">Man Job Sheet1</field>
             <field name="model">sale.order</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">sale_order_job_sheet_report.report_sale_order_job_sheet</field>
             <field name="report_file">sale_order_job_sheet_report.report_sale_order_job_sheet</field>
             <field name="print_report_name">'Man Job Sheet'</field>
-            <field name="binding_model_id" ref="sale.model_sale_order"/>
-            <field name="paperformat_id" ref="sale_order_job_sheet_report.paperformat_euro_a5"/>
+<!--            <field name="binding_model_id" ref="sale.model_sale_order"/>
             <field name="binding_type">report</field>
+-->            <field name="paperformat_id" ref="sale_order_job_sheet_report.paperformat_euro_a5"/>
         </record>
+        
+<record id="server_action_print_job_sheet_with_method" model="ir.actions.server">
+    <field name="name">Print Man Job Sheet</field>
+    <field name="model_id" ref="mrp.model_mrp_production"/>
+    <field name="binding_model_id" ref="mrp.model_mrp_production"/>
+    <field name="binding_type">action</field>
+    <field name="state">code</field>
+    <field name="code">
+for record in records:
+    record.action_print_job_sheet()
+
+action = env.ref(
+    'sale_order_job_sheet_report.action_man_job_sheet'
+).report_action(records)
+    </field>
+</record>        
 </odoo>
