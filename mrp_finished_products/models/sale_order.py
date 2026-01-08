@@ -78,6 +78,20 @@ class SaleOrder(models.Model):
                 #if restricted_fields:
                     #raise UserError(_("You cannot modify a confirmed or approval-pending Sale Order."))
 
+            if rec.state in ('sale', 'done'):
+                # Allow only chatter messages & technical fields
+                allowed_fields = {
+                    'message_follower_ids',
+                    'message_ids',
+                    'activity_ids'
+                }
+
+                blocked_fields = set(vals.keys()) - allowed_fields
+                if blocked_fields:
+                    raise UserError(_(
+                        "You cannot modify a Sale Order once it is confirmed.\n\n"
+                        "Please cancel the order to make changes."
+                    ))
         return super(SaleOrder, self).write(vals)
     
     def action_cancel(self):
