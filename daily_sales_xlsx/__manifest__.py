@@ -6,7 +6,6 @@
     "license": "LGPL-3",
     "depends": [
         "base",
-        "report_xlsx",
         "point_of_sale",
         "sale_management",
         "account",

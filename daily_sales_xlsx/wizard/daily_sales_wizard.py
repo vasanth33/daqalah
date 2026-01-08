@@ -58,23 +58,24 @@ class DailySalesWizard(models.TransientModel):
         cash_total = 0.0
         card_total = 0.0
         for order in pos_orders:
-            payment_id = self.env['pos.payment'].search([('pos_order_id', '=', order.id)], limit=1)
-            if payment_id.payment_method_id.name == 'Cash':
-                cash_total += order.amount_paid
-            else:
-                card_total += order.amount_paid    
-            if len(order.lines.mapped('sale_order_origin_id')) == 0:
-                pos_line_data.append([
-                    sn,
-                    order.pos_reference or order.name,
-                    order.partner_id.name or '',
-                    order.amount_total,
-                    order.amount_paid,
-                    payment_id.payment_method_id.name if payment_id else '',
-                    order.amount_total - order.amount_paid
-                ])
-                sn += 1
-                total_amt += order.amount_total
+            payment_ids = self.env['pos.payment'].search([('pos_order_id', '=', order.id)])
+            for payment in payment_ids:
+                if payment.payment_method_id.name == 'Cash':
+                    cash_total += payment.amount
+                else:
+                    card_total += payment.amount    
+                if len(order.lines.mapped('sale_order_origin_id')) == 0:
+                    pos_line_data.append([
+                        sn,
+                        order.pos_reference or order.name,
+                        order.partner_id.name or '',
+                        payment.amount,
+                        payment.amount,
+                        payment.payment_method_id.name if payment else '',
+                        order.amount_total - order.amount_paid
+                    ])
+                    sn += 1
+                    total_amt += order.amount_total
         for k, v in payments.items():
             sheet.write(row, 1, str(k).capitalize())
             sheet.write(row, 2, v)
