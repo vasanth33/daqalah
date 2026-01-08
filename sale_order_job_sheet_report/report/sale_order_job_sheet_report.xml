@@ -1,6 +1,6 @@
 <odoo>
             <record id="action_man_job_sheet" model="ir.actions.report">
-            <field name="name">Man Job Sheet1</field>
+            <field name="name">Man Job Sheet</field>
             <field name="model">sale.order</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">sale_order_job_sheet_report.report_sale_order_job_sheet</field>
