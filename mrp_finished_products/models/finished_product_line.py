@@ -42,7 +42,23 @@ class ResPartner(models.Model):
                 payments = self.env['account.payment'].search([('partner_id','=',record.id),('journal_id','=',journal_id.id)])
             record.advance_payment_count = len(payments)
 
-
+    @api.constrains('phone', 'mobile')
+    def _check_duplicate_phone_mobile(self):
+        for partner in self:
+            number = partner.phone or partner.mobile
+            if not number:
+                continue
+            duplicate = self.search([
+                ('id', '!=', partner.id),
+                '|',
+                ('phone', '=', number),
+                ('mobile', '=', number),
+                ('company_id', '=', partner.company_id.id),
+                ('active', '=', True),
+            ], limit=1)
+            if duplicate:
+                raise ValidationError(_("A customer already exists with this phone number:\n%s") % duplicate.display_name)
+                
 
 class ManufacturingFinishedLine(models.Model):
     _name = 'manufacturing.finished.line'

@@ -268,6 +268,7 @@ class MrpProduction(models.Model):
                     'show_in_list':True,
                     'is_factory':True,
                     'state':'draft',
+                    'state':'in_transit',
                     'mrp_id':mo.id,
                     'move_ids_without_package': [(0, 0, {
                         'name': p.name,
@@ -278,6 +279,7 @@ class MrpProduction(models.Model):
                         'location_dest_id': alain_stock_location.id,
                     }) for p in new_products]
                 })
+                delivery.write({'state':'in_transit'}) 
             #     cust_delivery = stock_picking.sudo().create({
             #         'picking_type_id': delivery_picking_type.id,
             #         'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
@@ -303,10 +305,10 @@ class MrpProduction(models.Model):
             # })
 
                 # if branch_code == 'ABU':
-                if company_id.name == 'ABU DHABI':     
-                    delivery.write({'state':'waiting'}) 
-                else:
-                    delivery.write({'state':'draft'})  
+                # if company_id.name == 'ABU DHABI':     
+                #     delivery.write({'state':'waiting'}) 
+                # else:
+                #     delivery.write({'state':'draft'})  
             mo.write({'state':'in_transit'})
             mo.sale_id.write({'product_state':'in_transit'})             
         return res
