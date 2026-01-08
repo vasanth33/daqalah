@@ -88,11 +88,11 @@ class SaleOrder(models.Model):
                         'activity_ids'
                     }
                     blocked = set(vals) - allowed_fields
-                    if blocked:
-                        raise UserError(_(
-                            "Only the Administrator can modify a confirmed Sale Order.\n\n"
-                            "Please contact the system administrator."
-                        ))
+                    # if blocked:
+                    #     raise UserError(_(
+                    #         "Only the Administrator can modify a confirmed Sale Order.\n\n"
+                    #         "Please contact the system administrator."
+                    #     ))
         return super(SaleOrder, self).write(vals)
     
     def action_cancel(self):
