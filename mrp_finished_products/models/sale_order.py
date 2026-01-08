@@ -79,19 +79,20 @@ class SaleOrder(models.Model):
                     #raise UserError(_("You cannot modify a confirmed or approval-pending Sale Order."))
 
             if rec.state in ('sale', 'done'):
-                # Allow only chatter messages & technical fields
-                allowed_fields = {
-                    'message_follower_ids',
-                    'message_ids',
-                    'activity_ids'
-                }
-
-                blocked_fields = set(vals.keys()) - allowed_fields
-                if blocked_fields:
-                    raise UserError(_(
-                        "You cannot modify a Sale Order once it is confirmed.\n\n"
-                        "Please cancel the order to make changes."
-                    ))
+                # Allow only System Admin
+                if not self.env.user.has_group('base.group_system'):
+                    # Allow chatter only
+                    allowed_fields = {
+                        'message_follower_ids',
+                        'message_ids',
+                        'activity_ids'
+                    }
+                    blocked = set(vals) - allowed_fields
+                    if blocked:
+                        raise UserError(_(
+                            "Only the Administrator can modify a confirmed Sale Order.\n\n"
+                            "Please contact the system administrator."
+                        ))
         return super(SaleOrder, self).write(vals)
     
     def action_cancel(self):
@@ -239,32 +240,32 @@ class SaleOrderLine(models.Model):
                 line.price_unit = line.price_total / line.product_uom_qty
 
 
-    @api.depends('product_uom_qty', 'discount', 'price_unit', 'tax_id')
-    def _compute_amount(self):
-        """
-        Compute the amounts of the SO line.
-        Override to handle manual total input
-        """
-        for line in self:
-            # Check if price_subtotal was manually set
-            if not line._origin or line._origin.price_subtotal != line.price_subtotal:
-                continue
-            if not line._origin or line._origin.price_total != line.price_total:
-                continue
-            
-            # Normal computation
-            tax_results = self.env['account.tax']._compute_taxes([
-                line._convert_to_tax_base_line_dict()
-            ])
-            totals = list(tax_results['totals'].values())[0]
-            amount_untaxed = totals['amount_untaxed']
-            amount_tax = totals['amount_tax']
-
-            line.update({
-                'price_subtotal': amount_untaxed,
-                'price_tax': amount_tax,
-                'price_total': amount_untaxed + amount_tax,
-            })
+    # @api.depends('product_uom_qty', 'discount', 'price_unit', 'tax_id')
+    # def _compute_amount(self):
+    #     """
+    #     Compute the amounts of the SO line.
+    #     Override to handle manual total input
+    #     """
+    #     for line in self:
+    #         # Check if price_subtotal was manually set
+    #         if not line._origin or line._origin.price_subtotal != line.price_subtotal:
+    #             continue
+    #         if not line._origin or line._origin.price_total != line.price_total:
+    #             continue
+    #
+    #         # Normal computation
+    #         tax_results = self.env['account.tax']._compute_taxes([
+    #             line._convert_to_tax_base_line_dict()
+    #         ])
+    #         totals = list(tax_results['totals'].values())[0]
+    #         amount_untaxed = totals['amount_untaxed']
+    #         amount_tax = totals['amount_tax']
+    #
+    #         line.update({
+    #             'price_subtotal': amount_untaxed,
+    #             'price_tax': amount_tax,
+    #             'price_total': amount_untaxed + amount_tax,
+    #         })
 
     @api.onchange('product_uom_qty', 'price_unit', 'discount')
     def _onchange_standard_fields(self):
