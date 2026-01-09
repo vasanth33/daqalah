@@ -229,6 +229,10 @@ class StockPicking(models.Model):
                 new_picking.show_in_list = True
                 new_picking.state = 'assigned'
                 new_picking.scheduled_date = sale_order_id.del_date if sale_order_id else False
+                mo = self.env['mrp.production'].search([('sale_id','=',sale_order_id.id)], limit=1)
+                if mo:
+                    mo.state = 'done'
+                    mo.write({'state':'done'})
         return super().button_validate()
 
     @api.model
