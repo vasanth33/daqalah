@@ -118,6 +118,23 @@ class StockPicking(models.Model):
     
     def button_validate(self):
         for record in self:
+            if record.state =='done':
+                continue 
+            if record.sale_id and record.state != 'in_transit':
+                sale_order = record.sale_id
+                # Check if the sale order amount is fully paid
+                # if sale_order.invoice_status != 'invoiced' or sale_order.amount_total > sale_order.amount_paid:
+                if sale_order.balance > 0:
+                    raise ValidationError(
+                        'Cannot validate delivery! The order "%s" is not fully paid.\n'
+                        'Total Amount: %s\n'
+                        'Paid Amount: %s\n'
+                        'Please ensure full payment before validating the delivery.' % (
+                            sale_order.name,
+                            sale_order.amount_total,
+                            sale_order.amount_received
+                        )
+                    )            
             for i in record.move_ids_without_package:
                 i.quantity = i.product_uom_qty 
             current_company = record.env.company
@@ -191,7 +208,7 @@ class StockPicking(models.Model):
                             # else:
                             #     line.state = 'in_store'
                             #     line.sale_order_id.product_state = 'in_store' 
-            if record.is_factory:   
+            if record.is_factory and record.state =='in_transit':
                 new_picking = record.sudo().copy()
                 sale_order_id = self.env['sale.order'].sudo().search([('name','=',record.origin)], limit=1) 
                 cust_location = self.env.ref('stock.stock_location_customers')
