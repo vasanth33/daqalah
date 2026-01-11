@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_tailor_production_wizard,access_tailor_production_wizard,model_tailor_production_wizard,mrp.group_mrp_user,1,1,1,1
+access_tailor_production_wizard_manager,access_tailor_production_wizard_manager,model_tailor_production_wizard,mrp.group_mrp_manager,1,1,1,1

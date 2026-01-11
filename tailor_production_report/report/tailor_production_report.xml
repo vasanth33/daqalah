@@ -1,0 +1,13 @@
+
+<odoo>
+    <!-- Report Action (Optional - for future PDF reports if needed) -->
+    <record id="action_report_tailor_production" model="ir.actions.report">
+        <field name="name">Tailor Production Report</field>
+        <field name="model">tailor.production.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">tailor_production_report.report_tailor_production</field>
+        <field name="report_file">tailor_production_report.report_tailor_production</field>
+        <field name="binding_model_id" ref="model_tailor_production_wizard"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

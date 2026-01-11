@@ -195,18 +195,19 @@ class DailySalesWizard(models.TransientModel):
         ])
         acc_total = 0
         for p in payments_acc:
-            if p.journal_id.name == 'Customer Advance':
-                if p.payment_method_line_id.name == 'Cash':
-                    cash_total += payment.amount
-                else:
-                    card_total += payment.amount    
-                accpayments.setdefault(p.journal_id.type, 0)
-                accpayments[p.journal_id.type] += p.amount
-                acc_lines.append([
-                    sn, p.name, p.partner_id.name, p.amount, p.payment_method_line_id.name
-                ])
-                acc_total += p.amount
-                sn += 1
+            if p.amount > 0:
+                if p.journal_id.name == 'Customer Advance':
+                    if p.payment_method_line_id.name == 'Cash':
+                        cash_total += p.amount
+                    else:
+                        card_total += p.amount    
+                    accpayments.setdefault(p.journal_id.type, 0)
+                    accpayments[p.journal_id.type] += p.amount
+                    acc_lines.append([
+                        sn, p.name, p.partner_id.name, p.amount, p.payment_method_line_id.name
+                    ])
+                    acc_total += p.amount
+                    sn += 1
         for k, v in accpayments.items():
             sheet.write(row, 1, str(k).capitalize())
             sheet.write(row, 2, v)
