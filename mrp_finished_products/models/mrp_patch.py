@@ -22,7 +22,7 @@ class MrpProduction(models.Model):
     def action_print_job_sheet(self):
         for record in self:
             record.state = 'cutting'
-            record.sale_id.product_state = 'cutting'
+            record.sale_id.sudo().product_state = 'cutting'
         return self.env.ref('mrp_finished_products.action_report_job_sheet').report_action(self)
 
     def _generate_unique_barcode(self):
@@ -267,7 +267,7 @@ class MrpProduction(models.Model):
                 # else:
                 #     delivery.write({'state':'draft'})  
             mo.write({'state':'in_transit'})
-            mo.sale_id.write({'product_state':'in_transit'})             
+            mo.sale_id.sudo().write({'product_state':'in_transit'})             
         return res
 
     def create(self, vals):
@@ -293,12 +293,9 @@ class MrpProduction(models.Model):
     @api.depends('state', 'product_qty', 'qty_producing')
     def _compute_show_produce(self):
         for production in self:
-            if production.state == 'progress':
+            if production.state == 'tailoring':
                 production.show_produce = False
-                production.show_produce_all = False
-            elif production.state == 'tailoring':
-                production.show_produce = True
-                production.show_produce_all = False
+                production.show_produce_all = True
             else:
                 production.show_produce = False
                 production.show_produce_all = False

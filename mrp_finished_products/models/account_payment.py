@@ -186,7 +186,37 @@ class AccountPartialReconcile(models.Model):
 
 class AccountMove(models.Model):
     _inherit = 'account.move'
+  
+    credit_limit = fields.Float(
+        string='Credit Limit',
+        compute='_compute_partner_credit_limit',
+        store=True,
+        group_operator='avg'
+    )
+    
+    DEFAULT_NARRATION = (
+        "1. يجب استلام الطلبية خلال 90 يوماً من تاريخها، وإلا سيتم إلغاؤها دون استرجاع العربون.<br>"
+        "2. الشركة غير مسؤولة عن أي تلف أو تغيير في اللون ناتج عن سوء الاستخدام.<br>"
+        "3. الفاتورة قابلة للتعديل في اليوم ذاته فقط.<br>"
+        "4. الملابس الداخلية غير قابلة للاستبدال أو الاسترجاع نهائياً بعد الشراء، وذلك لأسباب صحية ونظافة عامة.<br>"
+        "5. المنتجات الجاهزة قابلة للاستبدال خلال 7 أيام من تاريخ الشراء فقط، بشرط أن تكون غير مستخدمة، غير مرتدية، وبحالتهـا الأصلية مع وجود جميع البطاقات والتغليف الأصلي، وتقديم فاتورة الشراء الأصلية.<br>"
+        "6. لا يُسمح بالاسترجاع النقدي، ويقتصر الاستبدال على المنتجات المتوفرة في المتجر.<br>"
+        "7. يحق للإدارة رفض أي طلب استبدال في حال عدم الالتزام بالشروط المذكورة أعلاه."
+    )
 
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        if 'narration' in fields_list:
+            res['narration'] = self.DEFAULT_NARRATION
+        return res
+
+    @api.depends('partner_id')
+    def _compute_partner_credit_limit(self):
+        for rec in self:
+            rec.credit_limit = rec.partner_id.credit_limit or 0.0
+            self.narration = self.DEFAULT_NARRATION
+             
     def _get_invoice_in_payment_state(self):
         # OVERRIDE to enable the 'in_payment' state on invoices.
         return 'paid'
