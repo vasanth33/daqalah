@@ -66,7 +66,7 @@ class TailorProductionWizard(models.TransientModel):
             ws['B1'].fill = green_fill
             
             # Merge B1:N1
-            ws.merge_cells('B1:N1')
+            ws.merge_cells('B1:O1')
             
             # Apply green fill to all cells in merged range
             for col in range(2, 15):  # B to N
@@ -91,7 +91,7 @@ class TailorProductionWizard(models.TransientModel):
             ws['B2'].fill = green_fill
             
             # Merge B2:N2
-            ws.merge_cells('B2:N2')
+            ws.merge_cells('B2:O2')
             
             # Apply green fill to all cells in merged range
             for col in range(2, 15):  # B to N
@@ -100,7 +100,7 @@ class TailorProductionWizard(models.TransientModel):
             # Handle M3:N3 merged cell
             m3_merged = False
             for merged_range in list(ws.merged_cells.ranges):
-                if 'M3' in merged_range:
+                if 'N3' in merged_range:
                     ws.unmerge_cells(str(merged_range))
                     m3_merged = True
                     break
@@ -111,41 +111,26 @@ class TailorProductionWizard(models.TransientModel):
                 # Create a datetime object from the date
                 date_value = dt.combine(self.end_date, dt.min.time())
                 # Set the actual date value
-                ws['M3'] = date_value
+                ws['N3'] = date_value
                 # Apply custom number format to display as MM/YY
-                ws['M3'].number_format = 'MM/YY'
-                
-                # Center align the cell
-                ws['M3'].alignment = Alignment(horizontal='center', vertical='center')
-                
-                # Add bold font
-                ws['M3'].font = Font(bold=True, size=22)
-                
-                # Add background color (yellow)
-                ws['M3'].fill = PatternFill(start_color='FFFF00', end_color='FFFF00', fill_type='solid')
-            
-            # Re-merge if it was merged
+                ws['N3'].number_format = 'MM/YY'
+                ws['N3'].alignment = Alignment(horizontal='center', vertical='center')
+                ws['N3'].font = Font(bold=True, size=22)
+                ws['N3'].fill = PatternFill(start_color='FFFF00', end_color='FFFF00', fill_type='solid')
             if m3_merged:
-                ws.merge_cells('M3:N4')
+                ws.merge_cells('N3:O4')
                 # Reapply yellow fill
-                ws.cell(row=3, column=13).fill = PatternFill(start_color='FFFFC000', end_color='FFFFC000', fill_type='solid')
                 ws.cell(row=3, column=14).fill = PatternFill(start_color='FFFFC000', end_color='FFFFC000', fill_type='solid')
-            
-            # Handle M4:N4 merged cell (if exists)
             for merged_range in list(ws.merged_cells.ranges):
-                if 'M4' in merged_range and 'M4:N4' not in str(merged_range):
+                if 'N4' in merged_range and 'N4:O4' not in str(merged_range):
                     # Keep it merged, don't modify
                     pass
-            
-            # Fetch data from manufacturing.finished.line
             finished_lines = self.env['manufacturing.finished.line'].sudo().search([
                 ('date', '>=', self.start_date),
                 ('date', '<=', self.end_date)
             ])
-            
             if not finished_lines:
                 raise UserError(_('No data found for the selected date range.'))
-            
             # Group data by tailor
             tailor_data = {}
             
@@ -155,16 +140,16 @@ class TailorProductionWizard(models.TransientModel):
                 # Initialize tailor entry if not exists
                 if tailor_name not in tailor_data:
                     tailor_data[tailor_name] = {
-                        'column_c': 0.0,  # Tathrees
-                        'column_d': 0.0,  # Sada bath
-                        'column_e': 0.0,  # Small
-                        'column_f': 0.0,  # Medium
-                        'column_g': 0.0,  # Large
-                        'column_h': 0.0,  # Large Omani
-                        'column_i': 0.0,  # Shirt
-                        'column_j': 0.0,  # Jalabiya
-                        'column_k': 0.0,  # Repair
-                        'column_l': 0.0,  # Mogaser
+                        'column_d': 0.0,
+                        'column_e': 0.0,
+                        'column_f': 0.0,
+                        'column_g': 0.0,
+                        'column_h': 0.0,
+                        'column_i': 0.0,
+                        'column_j': 0.0,
+                        'column_k': 0.0,
+                        'column_l': 0.0,
+                        'column_m': 0.0,
                         'total_amount': 0.0
                     }
                 
@@ -174,47 +159,47 @@ class TailorProductionWizard(models.TransientModel):
                 
                 # Emirate - Bhat (Column D)
                 if product_name == 'Emirate - Bhat':
-                    tailor_data[tailor_name]['column_d'] += quantity
+                    tailor_data[tailor_name]['column_e'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 28
                 
                 # Kuwaity - Bhat (Column D)
                 elif product_name == 'Kuwaity - Bhat':
-                    tailor_data[tailor_name]['column_d'] += quantity
+                    tailor_data[tailor_name]['column_i'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 25
                 
                 # Emirate - S (Column E)
                 elif product_name == 'Emirate - S':
-                    tailor_data[tailor_name]['column_e'] += quantity
+                    tailor_data[tailor_name]['column_h'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 14
                 
                 # Kuwaity - S (Column E)
                 elif product_name == 'Kuwaity - S':
-                    tailor_data[tailor_name]['column_e'] += quantity
+                    tailor_data[tailor_name]['column_l'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 14
                 
                 # Emirate - M (Column F)
                 elif product_name == 'Emirate - M':
-                    tailor_data[tailor_name]['column_f'] += quantity
+                    tailor_data[tailor_name]['column_g'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 16
                 
                 # Kuwaity - M (Column F)
                 elif product_name == 'Kuwaity - M':
-                    tailor_data[tailor_name]['column_f'] += quantity
+                    tailor_data[tailor_name]['column_k'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 16
                 
                 # Emirate - L (Column G)
                 elif product_name == 'Emirate - L':
-                    tailor_data[tailor_name]['column_g'] += quantity
+                    tailor_data[tailor_name]['column_f'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 26
                 
                 # Kuwaity - L (Column G)
                 elif product_name == 'Kuwaity - L':
-                    tailor_data[tailor_name]['column_g'] += quantity
+                    tailor_data[tailor_name]['column_j'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 23
                 
                 # Omani - L (Column H)
                 elif product_name == 'Omani - L':
-                    tailor_data[tailor_name]['column_h'] += quantity
+                    tailor_data[tailor_name]['column_m'] += quantity
                     tailor_data[tailor_name]['total_amount'] += quantity * 30
             
             # Starting row for data entry (row 6 in Excel, index 6 in openpyxl)
@@ -223,45 +208,20 @@ class TailorProductionWizard(models.TransientModel):
             # Populate data in Excel - one row per tailor
             for idx, (tailor_name, data) in enumerate(sorted(tailor_data.items())):
                 row = start_row + idx
-                
-                # Column B: Tailor Name
                 ws[f'B{row}'] = tailor_name
-                
-                # Column C: Tathrees
-                ws[f'C{row}'] = data['column_c']
-                
-                # Column D: Sada bath
+                ws[f'C{row}'] = ''
                 ws[f'D{row}'] = data['column_d']
-                
-                # Column E: Small
                 ws[f'E{row}'] = data['column_e']
-                
-                # Column F: Medium
                 ws[f'F{row}'] = data['column_f']
-                
-                # Column G: Large
                 ws[f'G{row}'] = data['column_g']
-                
-                # Column H: Large (Omani)
                 ws[f'H{row}'] = data['column_h']
-                
-                # Column I: Shirt
                 ws[f'I{row}'] = data['column_i']
-                
-                # Column J: Jalabiya
                 ws[f'J{row}'] = data['column_j']
-                
-                # Column K: Repair
                 ws[f'K{row}'] = data['column_k']
-                
-                # Column L: Mogaser
                 ws[f'L{row}'] = data['column_l']
-                
-                # Column M: Total (formula will auto-calculate)
-                ws[f'M{row}'] = f'=C{row}+D{row}+E{row}+F{row}+G{row}+H{row}+I{row}+J{row}+K{row}+L{row}'
-                
-                # Column N: Total Amount
-                ws[f'N{row}'] = data['total_amount']
+                ws[f'M{row}'] = data['column_m']
+                ws[f'N{row}'] = f'=D{row}+E{row}+F{row}+G{row}+H{row}+I{row}+J{row}+K{row}+L{row}+M{row}'
+                ws[f'O{row}'] = data['total_amount']
             
             # Save to BytesIO
             output = BytesIO()
