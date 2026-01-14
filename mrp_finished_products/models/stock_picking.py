@@ -120,7 +120,6 @@ class StockPicking(models.Model):
         for record in self:
             existing_delivery = self.search([
                 ('origin', '=', record.origin),
-                ('picking_type_id.code', '=', 'outgoing'),
                 ('is_store', '=', True),
                 ('state', '!=', 'cancel'),
             ])
