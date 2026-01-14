@@ -65,7 +65,6 @@ class MrpProduction(models.Model):
         product_model = self.env['product.product']
         stock_picking = self.env['stock.picking']
         stock_move = self.env['stock.move']
-        res = super().button_mark_done()
         for mo in self:
             # Remove existing draft delivery orders
             source = mo.origin 
@@ -238,8 +237,10 @@ class MrpProduction(models.Model):
                 })
                 delivery.write({'state':'in_transit','company_id':factory_company.id}) 
             mo.write({'state':'in_transit'})
-            mo.sale_id.sudo().write({'product_state':'in_transit'})             
-        return res
+            mo.sale_id.sudo().write({'product_state':'in_transit'}) 
+            for move in mo.move_raw_ids:
+                move.quantity = move.product_uom_qty                        
+        return super().button_mark_done()
 
     def create(self, vals):
         production = super(MrpProduction, self).create(vals)
