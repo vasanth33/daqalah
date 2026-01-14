@@ -179,7 +179,7 @@ class MrpProduction(models.Model):
                 location_id = abu_stock_location
             else:
                 location_id = alain_stock_location
-                    
+            if company_id.name == 'ABU DHABI':         
                 store_delivery = stock_picking.sudo().create({
                     'picking_type_id': factory_internal_picking_type.id,
                     'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
@@ -237,35 +237,6 @@ class MrpProduction(models.Model):
                     }) for p in new_products]
                 })
                 delivery.write({'state':'in_transit','company_id':factory_company.id}) 
-            #     cust_delivery = stock_picking.sudo().create({
-            #         'picking_type_id': delivery_picking_type.id,
-            #         'partner_id':sale_order_id.partner_id.id if sale_order_id else False,
-            #         'origin': mo.origin,
-            #         'sale_id':sale_order_id.id,
-            #         'location_id': alain_stock_location.id,
-            #         'location_dest_id': cust_location.id,
-            #         # 'branch_id':sale_order_id.branch_id.id,
-            #         'company_id':sale_order_id.company_id.id,
-            #         'is_processed':True,
-            #         'sequence':2,
-            #         'show_in_list':False,
-            #         'mrp_id':mo.id,
-            #         'state':'waiting',
-            #         'move_ids_without_package': [(0, 0, {
-            #             'name': p.name,
-            #             'product_id': p.id,
-            #             'product_uom_qty': mo.qty_producing,
-            #             'product_uom': 1,
-            #             'location_id': alain_stock_location.id,
-            #             'location_dest_id': cust_location.id,
-            #         }) for p in new_products]
-            # })
-
-                # if branch_code == 'ABU':
-                # if company_id.name == 'ABU DHABI':     
-                #     delivery.write({'state':'waiting'}) 
-                # else:
-                #     delivery.write({'state':'draft'})  
             mo.write({'state':'in_transit'})
             mo.sale_id.sudo().write({'product_state':'in_transit'})             
         return res
