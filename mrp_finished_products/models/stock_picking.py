@@ -118,7 +118,13 @@ class StockPicking(models.Model):
     
     def button_validate(self):
         for record in self:
-            if record.state =='done':
+            existing_delivery = self.search([
+                ('origin', '=', record.origin),
+                ('picking_type_id.code', '=', 'outgoing'),
+                ('is_store', '=', True),
+                ('state', '!=', 'cancel'),
+            ])
+            if record.state =='done' or existing_delivery:
                 continue 
             if record.sale_id and record.state != 'in_transit':
                 sale_order = record.sale_id
