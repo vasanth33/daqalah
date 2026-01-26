@@ -190,7 +190,7 @@ class AccountMove(models.Model):
     credit_limit = fields.Float(
         string='Credit Limit',
         compute='_compute_partner_credit_limit',
-        store=True,
+        store=False,
         group_operator='avg'
     )
     

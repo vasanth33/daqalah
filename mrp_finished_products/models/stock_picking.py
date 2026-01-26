@@ -28,6 +28,7 @@ class StockPicking(models.Model):
     )
     is_factory = fields.Boolean()
     is_store = fields.Boolean()
+    delivered_date = fields.Date()
     
 
     def action_confirm(self):
@@ -123,7 +124,7 @@ class StockPicking(models.Model):
                 ('is_store', '=', True),
                 ('state', '!=', 'cancel'),
             ])
-            if record.state =='done' or existing_delivery:
+            if record.state =='done' and existing_delivery:
                 continue 
             if record.sale_id and record.state != 'in_transit':
                 sale_order = record.sale_id
@@ -234,10 +235,14 @@ class StockPicking(models.Model):
                 new_picking.show_in_list = True
                 new_picking.state = 'assigned'
                 new_picking.scheduled_date = sale_order_id.del_date if sale_order_id else False
+                for line in new_picking.move_ids_without_package:
+                    line.quantity = line.product_uom_qty
                 mo = self.env['mrp.production'].search([('sale_id','=',sale_order_id.id)], limit=1)
                 if mo:
                     mo.state = 'done'
                     mo.write({'state':'done'})
+            else:
+                record.delivered_date = fields.Date.today()        
         return super().button_validate()
 
     @api.model

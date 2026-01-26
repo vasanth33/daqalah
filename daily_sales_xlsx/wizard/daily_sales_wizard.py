@@ -2,6 +2,7 @@ from odoo import api, fields, models
 import io
 import xlsxwriter
 import base64
+from datetime import date
 from datetime import datetime
 
 
@@ -60,7 +61,7 @@ class DailySalesWizard(models.TransientModel):
         for order in pos_orders:
             payment_ids = self.env['pos.payment'].search([('pos_order_id', '=', order.id)])
             for payment in payment_ids:
-                if payment.payment_method_id.name == 'Cash':
+                if payment.payment_method_line_id.name == 'Cash':
                     cash_total += payment.amount
                 else:
                     card_total += payment.amount    
@@ -71,7 +72,7 @@ class DailySalesWizard(models.TransientModel):
                         order.partner_id.name or '',
                         payment.amount,
                         payment.amount,
-                        payment.payment_method_id.name if payment else '',
+                        payment.payment_method_line_id.name if payment else '',
                         order.amount_total - order.amount_paid
                     ])
                     sn += 1
@@ -108,51 +109,99 @@ class DailySalesWizard(models.TransientModel):
         ######## SALES Section #########
         sheet.write(row, 1, 'SALES ORDER', yellow_format)
         row += 2
-        # Payments against SO in POS (simulate as no direct link usually; custom logic)
+        
+        # First, search for payments on the selected date
+        payment_ids = self.env['account.payment'].search([
+            ('date', '=', self.date),
+            ('state', 'in', ['paid','in_process']),
+        ])
+        
         sales_lines = []
         salepayments = {}
-        payment_ids = self.env['account.payment'].search([
-            ('date', '>=', f'{self.date} 00:00:00'),
-            ('date', '<=', f'{self.date} 23:59:59'),
-        ])
         sn = 1
         sale_total = 0
+        processed_sale_orders = set()  # Track which sale orders we've already processed
+        
+        # Process payments found on this date
         for payment in payment_ids:
-            if payment.journal_id.name != 'Customer Advance':
-                sale_amount = 0.0
-                if payment.payment_method_id.name == 'Cash':
-                    if payment.payment_type == 'outbound':
-                        cash_total -= payment.amount
-                        sale_total -= payment.amount
-                    else:
-                        cash_total += payment.amount
-                        sale_total += payment.amount
+            # if payment.journal_id.name != 'Customer Advance':
+            sale_amount = 0.0
+            sale_order = None
+            
+            # Calculate totals based on payment method
+            if payment.payment_method_line_id.name == 'Cash':
+                if payment.payment_type == 'outbound':
+                    cash_total -= payment.amount
+                    sale_total -= payment.amount
                 else:
-                    if payment.payment_type == 'outbound':
-                        card_total -= payment.amount
-                        sale_total -= payment.amount
-                    else:
-                        card_total += payment.amount   
-                        sale_total += payment.amount     
-                if payment.invoice_ids:
-                    if payment.invoice_ids[0].invoice_origin:
-                        sale_order = self.env['sale.order'].search([('name','=',payment.invoice_ids[0].invoice_origin)], limit=1)
-                        if sale_order:
-                            sale_amount = sale_order.amount_total
-                amount = payment.amount
-                balance_amount = 0.0
-                for inv in payment.invoice_ids:
-                    balance_amount += inv.amount_residual
-                sales_lines.append([
-                    sn,
-                    payment.name,
-                    payment.partner_id.name or '',
-                    sale_amount,
-                    -amount if payment.payment_type == 'outbound' else amount,
-                    payment.payment_method_line_id.name if payment.payment_method_line_id else '',
-                    balance_amount
-                ])
-                sn += 1
+                    cash_total += payment.amount
+                    sale_total += payment.amount
+            else:
+                if payment.payment_type == 'outbound':
+                    card_total -= payment.amount
+                    sale_total -= payment.amount
+                else:
+                    card_total += payment.amount
+                    sale_total += payment.amount
+            
+            # Get sale order from invoice
+            if payment.reconciled_invoice_ids:
+                if payment.reconciled_invoice_ids[0].invoice_origin:
+                    sale_order = self.env['sale.order'].search([
+                        ('name', '=', payment.reconciled_invoice_ids[0].invoice_origin)
+                    ], limit=1)
+                    if sale_order:
+                        sale_amount = sale_order.amount_total
+                        processed_sale_orders.add(sale_order.id)
+            
+            # Calculate balance amount
+            balance_amount = 0.0
+            for inv in payment.reconciled_invoice_ids:
+                balance_amount += inv.amount_residual
+            
+            sales_lines.append([
+                sn,
+                payment.name,
+                payment.partner_id.name or '',
+                sale_amount,
+                -payment.amount if payment.payment_type == 'outbound' else payment.amount,
+                payment.payment_method_line_id.name if payment.payment_method_line_id else '',
+                balance_amount
+            ])
+            sn += 1
+        
+        # Now fetch delivery orders with delivered_date on the selected date
+        delivery_orders = self.env['stock.picking'].search([
+            ('delivered_date', '=', self.date),
+            ('delivered_date', '!=', False),
+            ('picking_type_code', '=', 'outgoing'),  # Only delivery orders
+            ('state', '=', 'done')  # Only completed deliveries
+        ])
+        
+        # Process delivery orders that haven't been processed yet (no payment found)
+        for delivery in delivery_orders:
+            sale_order = delivery.sale_id
+            
+            if not sale_order:
+                continue
+            
+            # Skip if we already processed this sale order (has payment)
+            if sale_order.id in processed_sale_orders:
+                continue
+            
+            # This delivery order has no payment, so add with 0 payment amount
+            sales_lines.append([
+                sn,
+                sale_order.name,
+                sale_order.partner_id.name or '',
+                sale_order.amount_total,
+                0.0,  # No payment amount
+                '',  # No payment method
+                sale_order.amount_total  # Full balance (unpaid)
+            ])
+            sn += 1
+            processed_sale_orders.add(sale_order.id)
+        
         # Payment summary by mode
         for k, v in salepayments.items():
             sheet.write(row, 1, str(k).capitalize())
@@ -171,6 +220,7 @@ class DailySalesWizard(models.TransientModel):
                 sheet.write(row, i + 1, val)
             sale_total_full += l[3]
             sale_adv += l[4]
+            sale_bal += l[6]
             row += 1
         sheet.write(row, 3, 'TOTAL', header_format)
         sheet.write(row, 4, sale_total_full, title_format)

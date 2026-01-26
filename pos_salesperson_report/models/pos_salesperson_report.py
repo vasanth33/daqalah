@@ -25,7 +25,7 @@ class PosSalespersonReportWizard(models.TransientModel):
 
     date_from = fields.Date(string="Date From")
     date_to = fields.Date(string="Date To")
-    date = fields.Date(equired=True)
+    date = fields.Date(required=True)
     salesperson_ids = fields.Many2many(
         'res.users',
         string="Salespersons",

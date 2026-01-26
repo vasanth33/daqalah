@@ -236,11 +236,12 @@ class MrpProduction(models.Model):
                     }) for p in new_products]
                 })
                 delivery.write({'state':'in_transit','company_id':factory_company.id}) 
+            res = super().button_mark_done()    
             mo.write({'state':'in_transit'})
             mo.sale_id.sudo().write({'product_state':'in_transit'}) 
-            for move in mo.move_raw_ids:
-                move.quantity = move.product_uom_qty                        
-        return super().button_mark_done()
+            # for move in mo.move_raw_ids:
+            #     move.quantity = move.product_uom_qty                        
+        return res
 
     def create(self, vals):
         production = super(MrpProduction, self).create(vals)
