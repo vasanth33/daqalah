@@ -316,6 +316,7 @@ class DailySalesWizard(models.TransientModel):
             ('payment_type', '=', 'inbound')
         ])
         acc_total = 0
+        
         for p in payments_acc:
             if p.amount > 0:
                 if p.journal_id.name == 'Customer Advance':
