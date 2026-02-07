@@ -1,0 +1,14 @@
+.oe_slogan {
+  text-align: center;
+}
+.shadow {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+.bg-white {
+  background-color: #fff;
+}
+.mt16 { margin-top: 16px; }
+.mb16 { margin-bottom: 16px; }
+.img-fluid { max-width: 100%; height: auto; }
+
+

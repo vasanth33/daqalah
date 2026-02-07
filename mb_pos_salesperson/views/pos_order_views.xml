@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_pos_form_inherit_salesperson" model="ir.ui.view">
+        <field name="name">pos.order.form.salesperson</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='order_fields']" position="inside">
+                <field name="salesperson_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pos_order_tree_inherit_salesperson" model="ir.ui.view">
+        <field name="name">pos.order.list.salesperson</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='amount_total']" position="after">
+                <field name="salesperson_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pos_order_pivot_inherit_salesperson" model="ir.ui.view">
+        <field name="name">pos.order.pivot.salesperson</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_pivot"/>
+        <field name="arch" type="xml">
+            <xpath expr="//pivot" position="inside">
+                <field name="salesperson_id" type="row"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pos_order_filter_inherit_salesperson" model="ir.ui.view">
+        <field name="name">pos.order.search.salesperson</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/group[@expand='0']" position="inside">
+                <filter string="Employee" name="salesperson" domain="[]" context="{'group_by': 'salesperson_id'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+
+
