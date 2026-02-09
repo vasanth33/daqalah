@@ -18,7 +18,7 @@
     "sequence": 1,
     "price": 23.99,
     "currency": "USD",
-    "depends": ["point_of_sale", "hr"],
+    "depends": ["point_of_sale", "hr",'mrp_finished_products'],
     "data": [
         "views/pos_order_views.xml",
         "views/pos_config_views.xml",
