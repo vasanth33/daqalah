@@ -203,17 +203,39 @@ class AccountMove(models.Model):
         store=False,
         group_operator='avg'
     )
+    _default_narration = (
+        "١. يجب استلام الطلبية خلال ٩٠ يوماً من تاريخها، وإلا سيتم إلغاؤها دون استرجاع العربون.<br/>"
+        "٢. الشركة غير مسؤولة عن أي تلف أو تغيير في اللون ناتج عن سوء الاستخدام.<br/>"
+        "٣. الفاتورة قابلة للتعديل في اليوم ذاته فقط.<br/>"
+        "٤. الملابس الداخلية غير قابلة للاستبدال أو الاسترجاع نهائياً بعد الشراء، وذلك لأسباب صحية ونظافة عامة.<br/>"
+        "٥. المنتجات الجاهزة قابلة للاستبدال خلال ٧ أيام من تاريخ الشراء فقط، بشرط أن تكون غير مستخدمة، غير مرتدية، وبحالتهـا الأصلية مع وجود جميع البطاقات والتغليف الأصلي، وتقديم فاتورة الشراء الأصلية.<br/>"
+        "٦. لا يُسمح بالاسترجاع النقدي، ويقتصر الاستبدال على المنتجات المتوفرة في المتجر.<br/>"
+        "٧. يحق للإدارة رفض أي طلب استبدال في حال عدم الالتزام بالشروط المذكورة أعلاه."
+    )    
+
+    # Override the narration field with a default value
     narration = fields.Html(
         string='Terms and Conditions',
-        default="1. يجب استلام الطلبية خلال 90 يوماً من تاريخها، وإلا سيتم إلغاؤها دون استرجاع العربون.<br>"
-                "2. الشركة غير مسؤولة عن أي تلف أو تغيير في اللون ناتج عن سوء الاستخدام.<br>"
-                "3. الفاتورة قابلة للتعديل في اليوم ذاته فقط.<br>"
-                "4. الملابس الداخلية غير قابلة للاستبدال أو الاسترجاع نهائياً بعد الشراء، وذلك لأسباب صحية ونظافة عامة.<br>"
-                "5. المنتجات الجاهزة قابلة للاستبدال خلال 7 أيام من تاريخ الشراء فقط، بشرط أن تكون غير مستخدمة، غير مرتدية، وبحالتهـا الأصلية مع وجود جميع البطاقات والتغليف الأصلي، وتقديم فاتورة الشراء الأصلية.<br>"
-                "6. لا يُسمح بالاسترجاع النقدي، ويقتصر الاستبدال على المنتجات المتوفرة في المتجر.<br>"
-                "7. يحق للإدارة رفض أي طلب استبدال في حال عدم الالتزام بالشروط المذكورة أعلاه."
+        default=lambda self: self._default_narration
     )
-    
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Override create to set default narration if not provided"""
+        for vals in vals_list:
+            # Set default narration if it's not already in vals or is empty
+            if 'narration' not in vals or not vals.get('narration'):
+                vals['narration'] = self._default_narration
+        return super(AccountMove, self).create(vals_list)
+
+    def write(self, vals):
+        """Override write to ensure narration is set when invoice is created from SO"""
+        res = super(AccountMove, self).write(vals)
+        # If narration is empty after write, set the default
+        for record in self:
+            if not record.narration and record.move_type in ('out_invoice', 'in_invoice', 'out_refund', 'in_refund'):
+                record.narration = self._default_narration
+        return res
     
     # @api.model
     # def default_get(self, fields_list):
