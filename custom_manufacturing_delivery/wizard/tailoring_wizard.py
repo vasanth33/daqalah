@@ -14,6 +14,6 @@ class TailoringWizard(models.TransientModel):
         if line_id:
             line_id.tailor_id = self.tailor_id.id
             line_id.state = 'tailoring'
-        self.production_id.write({'tailor_id': self.tailor_id.id,'state': 'tailoring','show_produce_all': True})
-        self.production_id.sale_id.write({'product_state': 'tailoring'})
+        self.production_id.sudo().write({'tailor_id': self.tailor_id.id,'state': 'tailoring','show_produce_all': True})
+        self.production_id.sale_id.sudo().write({'product_state': 'tailoring'})
         return {'type': 'ir.actions.act_window_close'}

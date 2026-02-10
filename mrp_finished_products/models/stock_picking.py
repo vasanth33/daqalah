@@ -34,12 +34,12 @@ class StockPicking(models.Model):
     def action_confirm(self):
         for record in self:
             # self._check_company()
-            record.mapped('package_level_ids').filtered(lambda pl: pl.state == 'draft' and not pl.move_ids)._generate_moves()
+            record.mapped('package_level_ids').filtered(lambda pl: pl.state == 'draft' and not pl.move_ids).sudo()._generate_moves()
             # call `_action_confirm` on every draft move
-            record.move_ids.filtered(lambda move: move.state == 'draft')._action_confirm()
+            record.move_ids.filtered(lambda move: move.state == 'draft').sudo()._action_confirm()
     
             # run scheduler for moves forecasted to not have enough in stock
-            record.move_ids.filtered(lambda move: move.state not in ('draft', 'cancel', 'done'))._trigger_scheduler()
+            record.move_ids.filtered(lambda move: move.state not in ('draft', 'cancel', 'done')).sudo()._trigger_scheduler()
         return True
 
     
@@ -119,7 +119,7 @@ class StockPicking(models.Model):
     
     def button_validate(self):
         for record in self:
-            existing_delivery = self.search([
+            existing_delivery = self.sudo().search([
                 ('origin', '=', record.origin),
                 ('is_store', '=', True),
                 ('state', '!=', 'cancel'),
@@ -147,10 +147,10 @@ class StockPicking(models.Model):
             if record.location_id.usage == 'transit' and record.location_dest_id.usage == 'internal':
                 if current_company.name == 'FACTORY':
                     raise ValidationError('Person In Factory cannot be validate this Delivery !!!')
-            finished_lines = self.env['manufacturing.finished.line'].search([
+            finished_lines = self.env['manufacturing.finished.line'].sudo().search([
                 ('state', '!=', 'delivered')
             ])
-            related_pickings = self.search([
+            related_pickings = self.sudo().search([
                     ('origin', '=', record.origin),
                 ], order='sequence')        
             next_to_process = next((p.sequence for p in related_pickings if p.state not in ('done', 'cancel')),None)

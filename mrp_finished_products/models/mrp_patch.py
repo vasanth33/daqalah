@@ -23,7 +23,7 @@ class MrpProduction(models.Model):
         for record in self:
             record.state = 'cutting'
             record.sale_id.sudo().product_state = 'cutting'
-        return self.env.ref('mrp_finished_products.action_report_job_sheet').report_action(self)
+        return self.env.ref('mrp_finished_products.action_report_job_sheet').sudo().report_action(self)
 
     def _generate_unique_barcode(self):
         existing_barcodes = set(self.env['product.product'].search([]).mapped('barcode'))
