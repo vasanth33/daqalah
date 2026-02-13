@@ -25,6 +25,9 @@
                     <field name="is_store" invisible ="1" />
                     <field name="delivered_date" invisible ="1" />
 				</xpath>
+<!--            <xpath expr="//form" position="attributes">
+                <attribute name="attrs">{'readonly': ['|',('is_factory', '=', True), ('is_store', '=', True)]}</attribute>
+            </xpath>	-->			
 			</field>
         </record>
         

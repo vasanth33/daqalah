@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<odoo>
+    <data>
+        <record id="res_company_form_inherit_arabic" model="ir.ui.view">
+            <field name="name">res.partner.form.arabic</field>
+            <field name="model">res.partner</field>
+    	    <field name="inherit_id" ref="base.view_partner_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@id='individual']" position="after">
+                    <field name="name_arabic" placeholder="e.g. Arabic Name" options="{'line_breaks': False}" widget="text" class="text-break"
+                        default_focus="1" />
+                </xpath>
+    	    </field>
+    	</record>
+    </data>
+</odoo>

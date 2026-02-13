@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<odoo>
+    <data>
+        <record id="view_users_form_arabic" model="ir.ui.view">
+            <field name="name">res.users.form.arabic</field>
+            <field name="model">res.users</field>
+    	    <field name="inherit_id" ref="base.view_users_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='email']" position="after">
+                    <field name="name_arabic" placeholder="e.g. Arabic Name" options="{'line_breaks': False}" widget="text" class="text-break"
+                        default_focus="1" />
+                </xpath>
+    	    </field>
+    	</record>
+    </data>
+</odoo>

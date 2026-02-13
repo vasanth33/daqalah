@@ -96,7 +96,54 @@
         </field>
     </record>
 
-              
+<template id="report_invoice_document_terms"
+              inherit_id="account.report_invoice_document">
+
+        <xpath expr="//div[contains(@class, 'page')]" position="inside">
+
+                    <div style="
+                margin-top: 25px;
+                font-size: 11px;
+                line-height: 1.9;
+                direction: rtl;
+                text-align: right;
+                page-break-inside: avoid;
+            ">
+
+                <ol style="
+                    padding-right: 22px;
+                    margin: 0;
+                    list-style-type: arabic-indic;
+                    max-width: 95%;
+                ">
+
+                    <li>يجب استلام الطلبية خلال 90 يومًا من تاريخها، وإلا سيتم إلغاؤها دون استرجاع العربون.</li>
+
+                    <li>الشركة غير مسؤولة عن أي تلف أو تغيير في اللون ناتج عن سوء الاستخدام.</li>
+
+                    <li>الفاتورة قابلة للتعديل في اليوم ذاته فقط.</li>
+
+                    <li>
+                        الملابس الداخلية غير قابلة للاستبدال أو الاسترجاع نهائيًا بعد الشراء،
+                        وذلك لأسباب صحية ونظافة عامة.
+                    </li>
+
+                    <li>
+                        المنتجات الجاهزة قابلة للاستبدال خلال 7 أيام من تاريخ الشراء فقط،
+                        بشرط أن تكون غير مستخدمة، غير مرتدية، وبحالتها الأصلية
+                        مع وجود جميع البطاقات والتغليف الأصلي،
+                        وتقديم فاتورة الشراء الأصلية.
+                    </li>
+
+                    <li>لا يُسمح بالاسترجاع النقدي، ويقتصر الاستبدال على المنتجات المتوفرة في المتجر.</li>
+
+                    <li>يحق لإدارة رفض أي طلب استبدال في حال عدم الالتزام بالشروط المذكورة أعلاه.</li>
+
+                </ol>
+            </div>
+        </xpath>
+
+    </template>              
               
 </odoo>
 

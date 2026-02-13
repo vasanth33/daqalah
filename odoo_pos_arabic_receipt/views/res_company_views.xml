@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<odoo>
+    <data>
+        <record id="res_company_form_arabic" model="ir.ui.view">
+            <field name="name">res.company.form.arabic</field>
+            <field name="model">res.company</field>
+    	    <field name="inherit_id" ref="base.view_company_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//page[@name='general_info']" position="after">
+                    <page string="Arabic Information" name="general_info">
+                        <group>
+                            <group>
+                                <field name="name_arabic"/>
+                                <field name="phone_arabic"/>
+                                <field name="email_arabic"/>
+                                <field name="website_arabic"/>
+                                <field name="vat_arabic"/>
+                            </group>
+                            <group>
+                               <label for="street" string="Address"/>
+                                <div class="o_address_format">
+                                    <field name="street_arabic" placeholder="Street..." class="o_address_street"/>
+                                    <field name="street2_arabic" placeholder="Street 2..." class="o_address_street"/>
+                                    <field name="city_arabic" placeholder="City" class="o_address_city"/>
+                                    <field name="state_arabic" class="o_address_state" placeholder="State"/>
+                                    <field name="zip_arabic" placeholder="ZIP" class="o_address_zip"/>
+                                    <field name="country_arabic" placeholder="Country" class="o_address_country"/>
+                                </div>
+                            </group>
+                        </group>
+                    </page>
+                </xpath>
+    	    </field>
+    	</record>
+    </data>
+</odoo>

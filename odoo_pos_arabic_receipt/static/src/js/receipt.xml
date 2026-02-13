@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-inherit="point_of_sale.OrderReceipt"
+       t-inherit-mode="extension">
+
+        <xpath expr="//div[@class='before-footer']"
+               position="after">
+
+            <div style="
+                margin-top: 8px;
+                padding-top: 6px;
+                border-top: 1px dashed #999;
+                font-size: 11px;
+                direction: rtl;
+                text-align: right;
+                line-height: 1.6;   
+            ">
+
+            <div style="font-weight: bold; margin-bottom: 6px;">
+                    الشروط والأحكام:
+            </div>
+
+
+                <div style="display: flex; flex-direction: row-reverse;">
+                    <span>يجب استلام الطلبية خلال 90 يومًا من تاريخها، وإلا سيتم إلغاؤها دون استرجاع العربون.</span>
+                    <span style="margin-left: 6px;">١)</span>
+                </div>
+
+                <div style="display: flex; flex-direction: row-reverse;">
+                    <span>الشركة غير مسؤولة عن أي تلف أو تغيير في اللون ناتج عن سوء الاستخدام.</span>
+                    <span style="margin-left: 6px;">٢)</span>
+                </div>
+
+                <div style="display: flex; flex-direction: row-reverse;">
+                    <span>الفاتورة قابلة للتعديل في اليوم ذاته فقط.</span>
+                    <span style="margin-left: 6px;">٣)</span>
+                </div>
+
+                <div style="display: flex; flex-direction: row-reverse;">
+                    <span>
+                        الملابس الداخلية غير قابلة للاستبدال أو الاسترجاع نهائيًا بعد الشراء،
+                        وذلك لأسباب صحية ونظافة عامة.
+                    </span>
+                    <span style="margin-left: 6px;">٤)</span>
+                </div>
+
+                <div style="display: flex; flex-direction: row-reverse;">
+                    <span>
+                        المنتجات الجاهزة قابلة للاستبدال خلال 7 أيام من تاريخ الشراء فقط،
+                        بشرط أن تكون غير مستخدمة، غير مرتدية، وبحالتها الأصلية
+                        مع وجود جميع البطاقات والتغليف الأصلي،
+                        وتقديم فاتورة الشراء الأصلية.
+                    </span>
+                    <span style="margin-left: 6px;">٥)</span>
+                </div>
+
+                <div style="display: flex; flex-direction: row-reverse;">
+                    <span>لا يُسمح بالاسترجاع النقدي، ويقتصر الاستبدال على المنتجات المتوفرة في المتجر.</span>
+                    <span style="margin-left: 6px;">٦)</span>
+                </div>
+
+                <div style="display: flex; flex-direction: row-reverse;">
+                    <span>يحق لإدارة رفض أي طلب استبدال في حال عدم الالتزام بالشروط المذكورة أعلاه.</span>
+                    <span style="margin-left: 6px;">٧)</span>
+                </div>
+
+            </div>
+
+        </xpath>
+
+    </t>
+
+</templates>

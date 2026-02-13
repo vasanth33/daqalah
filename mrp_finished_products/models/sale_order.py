@@ -208,24 +208,6 @@ class SaleOrder(models.Model):
 
 
 
-    def _prepare_invoice(self):
-        """Override to ensure narration is set when creating invoice from SO"""
-        invoice_vals = super(SaleOrder, self)._prepare_invoice()
-        
-        # Set default narration if not already present
-        if 'narration' not in invoice_vals or not invoice_vals.get('narration'):
-            _default_narration = (
-                "١. يجب استلام الطلبية خلال ٩٠ يوماً من تاريخها، وإلا سيتم إلغاؤها دون استرجاع العربون.<br/>"
-                "٢. الشركة غير مسؤولة عن أي تلف أو تغيير في اللون ناتج عن سوء الاستخدام.<br/>"
-                "٣. الفاتورة قابلة للتعديل في اليوم ذاته فقط.<br/>"
-                "٤. الملابس الداخلية غير قابلة للاستبدال أو الاسترجاع نهائياً بعد الشراء، وذلك لأسباب صحية ونظافة عامة.<br/>"
-                "٥. المنتجات الجاهزة قابلة للاستبدال خلال ٧ أيام من تاريخ الشراء فقط، بشرط أن تكون غير مستخدمة، غير مرتدية، وبحالتهـا الأصلية مع وجود جميع البطاقات والتغليف الأصلي، وتقديم فاتورة الشراء الأصلية.<br/>"
-                "٦. لا يُسمح بالاسترجاع النقدي، ويقتصر الاستبدال على المنتجات المتوفرة في المتجر.<br/>"
-                "٧. يحق للإدارة رفض أي طلب استبدال في حال عدم الالتزام بالشروط المذكورة أعلاه."
-            )    
-            invoice_vals['narration'] = _default_narration
-        
-        return invoice_vals    
     
 class SaleOrderLine(models.Model):
     _inherit = 'sale.order.line'
@@ -243,57 +225,3 @@ class SaleOrderLine(models.Model):
         store=True, precompute=True)
 
 
-    @api.onchange('price_subtotal')
-    def _onchange_price_subtotal(self):
-        """Recalculate unit price when total is changed manually"""
-        for line in self:
-            if line.product_uom_qty and line.product_uom_qty != 0:
-                # Calculate new unit price based on total and quantity
-                line.price_unit = line.price_subtotal / line.product_uom_qty
-
-    @api.onchange('price_total')
-    def _onchange_price_total(self):
-        """Recalculate unit price when total is changed manually"""
-        for line in self:
-            if line.product_uom_qty and line.product_uom_qty != 0:
-                # Calculate new unit price based on total and quantity
-                line.price_unit = line.price_total / line.product_uom_qty
-
-
-    # @api.depends('product_uom_qty', 'discount', 'price_unit', 'tax_id')
-    # def _compute_amount(self):
-    #     """
-    #     Compute the amounts of the SO line.
-    #     Override to handle manual total input
-    #     """
-    #     for line in self:
-    #         # Check if price_subtotal was manually set
-    #         if not line._origin or line._origin.price_subtotal != line.price_subtotal:
-    #             continue
-    #         if not line._origin or line._origin.price_total != line.price_total:
-    #             continue
-    #
-    #         # Normal computation
-    #         tax_results = self.env['account.tax']._compute_taxes([
-    #             line._convert_to_tax_base_line_dict()
-    #         ])
-    #         totals = list(tax_results['totals'].values())[0]
-    #         amount_untaxed = totals['amount_untaxed']
-    #         amount_tax = totals['amount_tax']
-    #
-    #         line.update({
-    #             'price_subtotal': amount_untaxed,
-    #             'price_tax': amount_tax,
-    #             'price_total': amount_untaxed + amount_tax,
-    #         })
-
-    @api.onchange('product_uom_qty', 'price_unit', 'discount')
-    def _onchange_standard_fields(self):
-        """Recalculate total when quantity, price, or discount changes"""
-        for line in self:
-            if line.product_uom_qty and line.price_unit:
-                price = line.price_unit * (1 - (line.discount or 0.0) / 100.0)
-                line.price_subtotal = price * line.product_uom_qty
-                line.price_total = price * line.product_uom_qty
-                
-                

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="product_normal_form_view_arabic" model="ir.ui.view">
+            <field name="name">product.product.form.arabic</field>
+            <field name="model">product.product</field>
+            <field name="inherit_id" ref="product.product_normal_form_view" />
+            <field name="arch" type="xml">
+                <xpath expr="//div[hasclass('oe_title')]/h1" position="after">
+                    <label for="name_arabic"/>
+                    <h1>
+                        <field name="name_arabic" placeholder="e.g. My Company"/>
+                    </h1>
+                </xpath>
+            </field>
+        </record>
+
+    </data>
+</odoo>

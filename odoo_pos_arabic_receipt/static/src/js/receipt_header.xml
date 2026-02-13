@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="odoo_pos_arabic_receipt.ReceiptHeader"  t-inherit="point_of_sale.ReceiptHeader" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('pos-receipt-contact')]" position="replace">
+            <div class="pos-receipt-contact">
+                <!-- contact address -->
+                <t t-if="pos.config.enable_arabic_receipt">
+                    <div t-if="props.data.company.name_arabic">
+                        <span style="direction: rtl; font-size:16px"><t t-esc="props.data.company.name_arabic"/></span><br/>
+                        <span style="direction: rtl; font-size:12px">
+                           <t t-if="props.data.company.street_arabic"><span t-esc="props.data.company.street_arabic"/>،</t>
+                            <t t-if="props.data.company.street2_arabic"><span t-esc="props.data.company.street2_arabic"/>،</t>
+                            <t t-if="props.data.company.city_arabic"><span t-esc="props.data.company.city_arabic"/>،</t>
+                            <t t-if="props.data.company.state_arabic"><span t-esc="props.data.company.state_arabic"/>.
+                        </t>    
+                        </span>
+                    </div>
+
+                    <div t-if="props.data.company.phone_arabic" style="display: flex; justify-content: center;font-size:12px">
+                        <span style="direction: rtl;"><t t-esc="props.data.company.phone_arabic"/></span>
+                        <span style="direction: ltr;">: هاتف</span>
+                    </div>
+
+                    <div  t-if="props.data.company.vat_arabic" style="display: flex; justify-content: center;font-size:12px">
+                        <span style="direction: rtl;"><t t-esc="props.data.company.vat_arabic"/></span>
+                        <span style="direction: ltr;">: الرقم الضريبي</span>
+                    </div>
+
+                    <div t-if="props.data.company.email_arabic" style="display: flex; justify-content: center;font-size:12px">
+                        <span style="direction: rtl;"><t t-esc="props.data.company.email_arabic"/></span>
+                        <span style="direction: ltr;">: بريد إلكتروني</span>
+                    </div>
+
+                    <div t-if="props.data.company.website_arabic" style="display: flex; justify-content: center;font-size:12px">
+                        <span style="direction: rtl;"><t t-esc="props.data.company.website_arabic"/></span>
+                        <span style="direction: ltr;">: موقع إلكتروني</span>
+                    </div>
+
+                    <div t-if="props.data.header" style="white-space:pre-line" t-esc="props.data.header" />
+
+                    <div>--------------------------------</div>
+
+                    <div t-if="props.data.cashier_name_arabic" class="cashier" style="display: flex; justify-content: center;font-size:12px">
+                        <span style="direction: rtl;"><t t-esc="props.data.cashier_name_arabic"/></span>
+                        <span style="direction: ltr;">: قدم بواسطة</span>
+                    </div>
+
+                    <div class="fw-bolder" t-if="props.data.trackingNumber and !props.data.bigTrackingNumber">
+                        <span class="fs-2" t-esc="props.data.trackingNumber" />
+                    </div>
+                </t>
+                <t t-else="">
+                    <div t-if="props.data.company.partner_id?.[1]" t-esc="props.data.company.partner_id[1]" />
+                    <t t-if="props.data.company.phone">
+                        <div>Tel :<t t-esc="props.data.company.phone" /></div>
+                    </t>
+                    <t t-if="props.data.company.vat">
+                        <div><t t-esc="props.data.company.country?.vat_label || 'Tax ID'"/>: <t t-esc="props.data.company.vat" /></div>
+                    </t>
+                    <div t-if="props.data.company.email" t-esc="props.data.company.email" />
+                    <div t-if="props.data.company.website" t-esc="props.data.company.website" />
+                    <div t-if="props.data.header" style="white-space:pre-line" t-esc="props.data.header" />
+                    <div t-if="props.data.cashier" class="cashier">
+                        <div>--------------------------------</div>
+                        <div>Served by <t t-esc="props.data.cashier" /></div>
+                    </div>
+                    <div class="fw-bolder" t-if="props.data.trackingNumber and !props.data.bigTrackingNumber">
+                        <span class="fs-2" t-esc="props.data.trackingNumber" />
+                    </div>
+                </t>
+            </div>
+        </xpath>
+    </t>
+</templates>
