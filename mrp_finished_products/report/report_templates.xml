@@ -1,0 +1,80 @@
+<odoo>
+	<template id="web.external_layout_standard">
+		<div t-attf-class="header o_company_#{company.id}_layout">
+			<div class="row" style="margin: 0;">
+
+				<!-- Company Info -->
+				<div class="col-9"
+					style="text-align: right; direction: rtl; padding-right: 20px;">
+					<div style="line-height: 1.8;">
+
+						<t t-if="company.id == 3">
+							<div style="font-size: 26px; font-weight: bold;">
+								Daqalah Mens tailoring Al Ain branch
+							</div>
+							<div style="font-size: 20px; font-weight: bold;">
+								خياط دقلة للملابس الرجالية فرع العين
+							</div>
+							<div style="font-size: 16px;">Tel: +971 3 7660207</div>
+							<div style="font-size: 16px;">Mob: +971 54 5333439</div>
+							<div style="font-size: 16px;">Address: Al Ain
+								industrial, UAE</div>
+						</t>
+
+						<t t-if="company.id == 2">
+							<div style="font-size: 26px; font-weight: bold;">
+								Daqalah Mens tailoring Abu Dhabi branch
+							</div>
+							<div style="font-size: 20px; font-weight: bold;">
+								خياط دقلة للملابس الرجالية فرع ابوظبي
+							</div>
+							<div style="font-size: 16px;">Tel: +971 2 4479970</div>
+							<div style="font-size: 16px;">Mob: +971 54 3121259</div>
+							<div style="font-size: 16px;">Address: Muroor Rd,
+								Abu Dhabi, UAE</div>
+						</t>
+
+					</div>
+				</div>
+
+				<!-- Logo -->
+				<div class="col-3" style="text-align: left; padding-left: 20px;">
+					<img t-if="company.logo"
+						t-att-src="image_data_uri(company.logo)"
+						style="max-height: 120px; max-width: 100%; object-fit: contain;"
+						alt="Company Logo" />
+				</div>
+
+			</div>
+		</div>
+		<t t-set="layout_background_url"
+			t-value="'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else
+                '/base/static/img/demo_logo_report.png' if company.layout_background == 'Demo logo' else ''" />
+		<div
+			t-attf-class="article o_report_layout_standard o_table_standard o_company_#{company.id}_layout o_snail_mail {{'o_report_layout_background' if company.layout_background != 'Blank' else ''}}"
+			t-attf-style="{{ 'background-image: url(%s);' % layout_background_url if layout_background_url else '' }}"
+			t-att-data-oe-model="o and o._name"
+			t-att-data-oe-id="o and o.id"
+			t-att-data-oe-lang="o and o.env.context.get('lang')">
+			<t t-call="web.address_layout" />
+			<h2 t-out="layout_document_title" />
+			<t t-out="0" />
+		</div>
+
+		<div
+			t-attf-class="footer o_company_#{company.id}_layout {{report_type != 'pdf' and 'mt-auto'}}">
+			<div class="o_footer_content d-flex border-top pt-2">
+				<div class="flex-grow-1 text-start me-2"
+					t-field="company.report_footer" />
+				<div class="text-end text-muted">
+					<div t-if="report_type == 'pdf' and display_name_in_footer"
+						t-out="o.name">(document name)</div>
+					<div t-if="report_type == 'pdf'" class="text-nowrap">Page <span
+							class="page" /> / <span class="topage" /></div>
+				</div>
+			</div>
+		</div>
+	</template>
+
+
+</odoo>

@@ -4,7 +4,37 @@
     <t t-name="odoo_pos_arabic_receipt.OrderReceipt"  t-inherit="point_of_sale.OrderReceipt" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('pos-receipt')]" position="replace">
             <div class="pos-receipt">
-                <ReceiptHeader data="props.data.headerData" />
+<!--                <ReceiptHeader data="props.data.headerData" />
+-->                
+                <!-- Branch Address Section - Centered Format -->
+                <t t-if="pos.config.enable_arabic_receipt">
+                    <div style="text-align: center; margin-top: 5px; margin-bottom: 10px;">
+                        <div style="font-size: 13px; font-weight: bold; margin-bottom: 5px;">
+                            <span style="direction: rtl;">Tax Invoice</span> / <span>فاتورة ضريبية</span>
+                        </div>
+                        <t t-if="pos.company.vat">
+                            <div style="font-size: 10px; margin: 2px 0;">
+                                TRN No. :<t t-esc="pos.company.vat"/>
+                            </div>
+                        </t>
+                        <t t-if="pos.company.phone">
+                            <div style="font-size: 10px; margin: 2px 0;">
+                                Phone : <t t-esc="pos.company.phone"/>
+                            </div>
+                        </t>
+                        <t t-if="pos.company.street">
+                            <div style="font-size: 10px; margin: 2px 0; font-weight: bold;">
+                                <t t-esc="pos.company.street"/>
+                            </div>
+                        </t>
+                        <t t-if="pos.company.city">
+                            <div style="font-size: 10px; margin: 2px 0;">
+                                <t t-esc="pos.company.city"/><t t-if="pos.company.country_id">, <t t-esc="pos.company.country_id[1]"/></t>
+                            </div>
+                        </t>
+                        <div style="text-align: center; margin: 5px 0;">--------------------------------</div>
+                    </div>
+                </t>
                 
                 <t t-if="pos.config.enable_arabic_receipt">
                     <t t-if="props.data.partner">
@@ -62,6 +92,7 @@
                             </tr>
                         </tbody>
                     </table>
+                    <div style="text-align: center; margin: 5px 0;">--------------------------------</div>
                 </t>
 
                 <t t-if="pos.config.enable_arabic_receipt">
@@ -125,6 +156,7 @@
                             </t>
                         </tbody>
                     </table>
+                    <div style="text-align: center; margin: 5px 0;">--------------------------------</div>
                 </t>
                 <t t-else="">
                     <OrderWidget lines="props.data.orderlines" t-slot-scope="scope">
@@ -147,43 +179,53 @@
                         </Orderline>
                     </OrderWidget>
                 </t>
-                <br/>
 
-                <!-- Total -->
+                <!-- Total Section -->
                 <t t-if="pos.config.enable_arabic_receipt">
-                    <table class="table table-bordered mt16">
+                    <table class="table table-borderless" style="margin-top: 5px;">
                         <colgroup>
-                            <col width='30%'/>
-                            <col width='30%'/>
-                            <col width='30%'/>
+                            <col width='45%'/>
+                            <col width='10%'/>
+                            <col width='45%'/>
                         </colgroup>
                         <tbody>
                             <t t-if="props.data.total_discount">
-                                <tr style="padding: 1px; text-align: center;vertical-align: middle;">
-                                    <td style="padding: 0.1rem 0.1rem !important; text-align: left;">Discounts :</td>
-                                    <td style="padding: 0.1rem 0.1rem !important;text-align: centre;"><t t-esc="props.formatCurrency(props.data.total_discount)"/></td>
-                                    <td style="direction: ltr; padding: 0.1rem 0.1rem !important;text-align: right;">: خصومات</td>
+                                <tr style="padding: 1px;">
+                                    <td style="padding: 2px; text-align: left; font-size: 11px;">Discounts</td>
+                                    <td style="padding: 2px; text-align: center; font-size: 11px;">:</td>
+                                    <td style="direction: rtl; padding: 2px; text-align: right; font-size: 11px;">
+                                        <t t-esc="props.formatCurrency(props.data.total_discount)"/> : خصومات
+                                    </td>
                                 </tr>
                             </t>
-                            <t t-if="props.data.tax_details.length > 0">
-                                <tr style="padding: 1px; text-align: center;vertical-align: middle;">
-                                    <td style="padding: 0.1rem 0.1rem !important;text-align: left;">Total Taxes :</td>
-                                    <td style="padding: 0.1rem 0.1rem !important;text-align: centre;"><t t-esc="props.formatCurrency(props.data.amount_tax)"/></td>
-                                    <td style="direction: ltr; padding: 0.1rem 0.1rem !important;text-align: right;">: إجمالي الضرائب</td>
-                                </tr>
-                            </t>
-                            <tr style="padding: 1px; text-align: center;vertical-align: middle;">
-                                <td style="padding: 0.1rem 0.1rem !important;text-align: left;">Total :</td>
-                                <td style="padding: 0.1rem 0.1rem !important;text-align: centre;"><t t-esc="props.formatCurrency(props.data.amount_total)"/></td>
-                                <td style="direction: ltr; padding: 0.1rem 0.1rem !important;text-align: right;">: المجموع</td>
+                            <tr style="padding: 1px;">
+                                <td style="padding: 2px; text-align: left; font-size: 11px;">Before VAT</td>
+                                <td style="padding: 2px; text-align: center; font-size: 11px;">:</td>
+                                <td style="direction: rtl; padding: 2px; text-align: right; font-size: 11px;">
+                                    <t t-esc="props.formatCurrency(props.data.total_without_tax)"/> : قبل ضريبة
+                                </td>
                             </tr>
-                            <tr style="padding: 1px; text-align: center;vertical-align: middle;">
-                                <td style="padding: 0.1rem 0.1rem !important;text-align: left;">To Pay :</td>
-                                <td style="padding: 0.1rem 0.1rem !important;text-align: centre;"><t t-esc='props.formatCurrency(props.data.amount_total + props.data.rounding_applied)'/></td>
-                                <td style="direction: ltr; padding: 0.1rem 0.1rem !important;text-align: right;">: للدفع</td>
+                            <t t-if="props.data.tax_details.length > 0">
+                                <tr style="padding: 1px;">
+                                    <td style="padding: 2px; text-align: left; font-size: 11px;">
+                                        VAT <t t-if="props.data.tax_details[0]"><t t-esc="props.data.tax_details[0].tax.amount"/>%</t>
+                                    </td>
+                                    <td style="padding: 2px; text-align: center; font-size: 11px;">:</td>
+                                    <td style="direction: rtl; padding: 2px; text-align: right; font-size: 11px;">
+                                        <t t-esc="props.formatCurrency(props.data.amount_tax)"/> : الضريبة%<t t-if="props.data.tax_details[0]"><t t-esc="props.data.tax_details[0].tax.amount"/></t>
+                                    </td>
+                                </tr>
+                            </t>
+                            <tr style="padding: 1px; font-weight: bold;">
+                                <td style="padding: 2px; text-align: left; font-size: 12px;">Total</td>
+                                <td style="padding: 2px; text-align: center; font-size: 12px;">:</td>
+                                <td style="direction: rtl; padding: 2px; text-align: right; font-size: 12px;">
+                                    <t t-esc="props.formatCurrency(props.data.amount_total)"/> : المجموع
+                                </td>
                             </tr>
                         </tbody>
                     </table>
+                    <div style="text-align: center; margin: 5px 0;">--------------------------------</div>
                 </t>
                 <t t-else="">
                     <div class="pos-receipt-right-align">--------</div>
@@ -204,32 +246,35 @@
                     </t>
                     <br/><br/>
                 </t>
-                <br/>
 
                 <!-- Payment Lines -->
                 <t t-if="pos.config.enable_arabic_receipt">
-                    <table class="table table-bordered mt16">
+                    <table class="table table-borderless" style="margin-top: 5px;">
                         <colgroup>
-                            <col width='50%'/>
-                            <col width='50%'/>
+                            <col width='45%'/>
+                            <col width='10%'/>
+                            <col width='45%'/>
                         </colgroup>
                         <tbody>
-                            <t t-if="props.data.total_discount">
-                                <t  t-foreach="props.data.paymentlines" t-as="line" t-key="line_index">
-                                    <tr class="paymentlines" style="padding: 1px; text-align: center;vertical-align: middle;">
-                                        <td style="padding: 0.1rem 0.1rem !important; text-align: left;"><t t-esc="line.name" /> :</td>
-                                        <td style="padding: 0.1rem 0.1rem !important;text-align: right;"><span t-esc="props.formatCurrency(line.amount, false)"/></td>
-                                    </tr>
-                                </t>
-                            </t>
-                            <t t-if="props.data.tax_details.length > 0">
-                                <tr style="padding: 1px; text-align: center;vertical-align: middle;">
-                                    <td style="padding: 0.1rem 0.1rem !important;text-align: left;">Change :</td>
-                                    <td style="padding: 0.1rem 0.1rem !important;text-align: right;"><t t-esc="props.formatCurrency(props.data.change)"/></td>
+                            <t t-foreach="props.data.paymentlines" t-as="line" t-key="line_index">
+                                <tr class="paymentlines" style="padding: 1px;">
+                                    <td style="padding: 2px; text-align: left; font-size: 11px;"><t t-esc="line.name" /></td>
+                                    <td style="padding: 2px; text-align: center; font-size: 11px;">:</td>
+                                    <td style="direction: rtl; padding: 2px; text-align: right; font-size: 11px;">
+                                        <span t-esc="props.formatCurrency(line.amount, false)"/> : نقداً
+                                    </td>
                                 </tr>
                             </t>
+                            <tr style="padding: 1px;">
+                                <td style="padding: 2px; text-align: left; font-size: 11px;">Change</td>
+                                <td style="padding: 2px; text-align: center; font-size: 11px;">:</td>
+                                <td style="direction: rtl; padding: 2px; text-align: right; font-size: 11px;">
+                                    <t t-esc="props.formatCurrency(props.data.change)"/> : الباقي للعميل
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
+                    <div style="text-align: center; margin: 5px 0;">--------------------------------</div>
                 </t>
                 <t t-else="">
                     <!-- Payment Lines -->
@@ -273,6 +318,28 @@
                             <span t-esc="props.formatCurrency(props.data.total_without_tax, false)" />
                             <span t-esc="props.formatCurrency(props.data.amount_total, false)" />
                         </t>
+                    </div>
+                </t>
+
+                <!-- Terms and Conditions Section -->
+                <t t-if="pos.config.enable_arabic_receipt">
+                    <div style="margin-top: 10px; margin-bottom: 10px;">
+                        <div style="text-align: center; font-weight: bold; font-size: 11px; margin-bottom: 8px;">
+                            Terms and Conditions:
+                        </div>
+                        
+                        <div style="text-align: left; font-size: 8px; line-height: 1.5;">
+                            <div style="margin: 2px 0;">
+                                • Exchange is valid for ready-made items within 5 days from the date of purchase, provided there is original receipt and the item is in original condition, unused and not altered with original hangtags and labels attached.
+                            </div>
+                            <div style="margin: 2px 0;">
+                                • Alteration on ready-made item can be done for free of charge if requested on the date of purchase, an additional charge shall incur as per the charge list for alterations requested.
+                            </div>
+                            <div style="margin: 2px 0; direction: rtl; text-align: right;">
+                                • يتم استبدال المنتجات الجاهزة خلال 5 أيام فقط من تاريخ الشراء، بشرط وجود الفاتورة الأصلية وأن تكون البضاعة في حالتها الأصلية، غير مستخدمة مع وجود البطاقات والملصقات الأصلية وملحقاتها.
+                            </div>
+                        </div>
+                        <div style="text-align: center; margin: 8px 0;">--------------------------------</div>
                     </div>
                 </t>
 

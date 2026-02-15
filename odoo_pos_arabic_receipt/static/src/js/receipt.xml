@@ -7,64 +7,45 @@
         <xpath expr="//div[@class='before-footer']"
                position="after">
 
-            <div style="
-                margin-top: 8px;
-                padding-top: 6px;
-                border-top: 1px dashed #999;
+                    <div style="
+                margin-top: 25px;
                 font-size: 11px;
+                line-height: 1.9;
                 direction: rtl;
                 text-align: right;
-                line-height: 1.6;   
+                page-break-inside: avoid;
             ">
 
-            <div style="font-weight: bold; margin-bottom: 6px;">
-                    الشروط والأحكام:
-            </div>
+                <ol style="
+                    padding-right: 22px;
+                    margin: 0;
+                    list-style-type: arabic-indic;
+                    max-width: 95%;
+                ">
 
+                    <li>يجب استلام الطلبية خلال 90 يومًا من تاريخها، وإلا سيتم إلغاؤها دون استرجاع العربون.</li>
 
-                <div style="display: flex; flex-direction: row-reverse;">
-                    <span>يجب استلام الطلبية خلال 90 يومًا من تاريخها، وإلا سيتم إلغاؤها دون استرجاع العربون.</span>
-                    <span style="margin-left: 6px;">١)</span>
-                </div>
+                    <li>الشركة غير مسؤولة عن أي تلف أو تغيير في اللون ناتج عن سوء الاستخدام.</li>
 
-                <div style="display: flex; flex-direction: row-reverse;">
-                    <span>الشركة غير مسؤولة عن أي تلف أو تغيير في اللون ناتج عن سوء الاستخدام.</span>
-                    <span style="margin-left: 6px;">٢)</span>
-                </div>
+                    <li>الفاتورة قابلة للتعديل في اليوم ذاته فقط.</li>
 
-                <div style="display: flex; flex-direction: row-reverse;">
-                    <span>الفاتورة قابلة للتعديل في اليوم ذاته فقط.</span>
-                    <span style="margin-left: 6px;">٣)</span>
-                </div>
-
-                <div style="display: flex; flex-direction: row-reverse;">
-                    <span>
+                    <li>
                         الملابس الداخلية غير قابلة للاستبدال أو الاسترجاع نهائيًا بعد الشراء،
                         وذلك لأسباب صحية ونظافة عامة.
-                    </span>
-                    <span style="margin-left: 6px;">٤)</span>
-                </div>
+                    </li>
 
-                <div style="display: flex; flex-direction: row-reverse;">
-                    <span>
+                    <li>
                         المنتجات الجاهزة قابلة للاستبدال خلال 7 أيام من تاريخ الشراء فقط،
                         بشرط أن تكون غير مستخدمة، غير مرتدية، وبحالتها الأصلية
                         مع وجود جميع البطاقات والتغليف الأصلي،
                         وتقديم فاتورة الشراء الأصلية.
-                    </span>
-                    <span style="margin-left: 6px;">٥)</span>
-                </div>
+                    </li>
 
-                <div style="display: flex; flex-direction: row-reverse;">
-                    <span>لا يُسمح بالاسترجاع النقدي، ويقتصر الاستبدال على المنتجات المتوفرة في المتجر.</span>
-                    <span style="margin-left: 6px;">٦)</span>
-                </div>
+                    <li>لا يُسمح بالاسترجاع النقدي، ويقتصر الاستبدال على المنتجات المتوفرة في المتجر.</li>
 
-                <div style="display: flex; flex-direction: row-reverse;">
-                    <span>يحق لإدارة رفض أي طلب استبدال في حال عدم الالتزام بالشروط المذكورة أعلاه.</span>
-                    <span style="margin-left: 6px;">٧)</span>
-                </div>
+                    <li>يحق لإدارة رفض أي طلب استبدال في حال عدم الالتزام بالشروط المذكورة أعلاه.</li>
 
+                </ol>
             </div>
 
         </xpath>

@@ -26,9 +26,9 @@
 		            <div style="text-align: left; width: 100%; margin-top: 20px;">
 		                <span t-if="not proforma"/>
 		                <span t-else="">PROFORMA </span>
-		                <span t-if="o.move_type == 'out_invoice' and o.state == 'posted'">Invoice</span>
-		                <span t-elif="o.move_type == 'out_invoice' and o.state == 'draft'">Draft Invoice</span>
-		                <span t-elif="o.move_type == 'out_invoice' and o.state == 'cancel'">Cancelled Invoice</span>
+		                <span t-if="o.move_type == 'out_invoice' and o.state == 'posted'">Tax Invoice</span>
+		                <span t-elif="o.move_type == 'out_invoice' and o.state == 'draft'">Draft Tax Invoice</span>
+		                <span t-elif="o.move_type == 'out_invoice' and o.state == 'cancel'">Cancelled Tax Invoice</span>
 		                <span t-elif="o.move_type == 'out_refund' and o.state == 'posted'">Credit Note</span>
 		                <span t-elif="o.move_type == 'out_refund' and o.state == 'draft'">Draft Credit Note</span>
 		                <span t-elif="o.move_type == 'out_refund' and o.state == 'cancel'">Cancelled Credit Note</span>
