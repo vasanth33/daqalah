@@ -133,7 +133,7 @@ class DailySalesWizard(models.TransientModel):
             ('picking_type_code', '=', 'outgoing'),  # Only delivery orders
             ('state', '=', 'done')  # Only completed deliveries
         ])
-
+        _logger.info('Delivery Orders: %s' % (delivery_orders))
         # Process delivery orders
         for delivery in delivery_orders:
             sale_order = delivery.sale_id
@@ -161,9 +161,10 @@ class DailySalesWizard(models.TransientModel):
                     ('reconciled_invoice_ids', 'in', invoice.ids),
                     ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                 ])
-
                 for payment in payment_ids:
                     payment_date = payment.date
+                    _logger.info('Payment Date: %s' % (payment_date))
+                    _logger.info('Payment Collected: %s' % (delivery_date))
                     
                     # Check if payment was made before delivery date
                     if payment_date < delivery_date:
@@ -182,7 +183,7 @@ class DailySalesWizard(models.TransientModel):
                         # Get payment method from the payment on delivery date
                         if payment.payment_method_line_id:
                             payment_method = payment.payment_method_line_id.name
-
+            _logger.info('Payment Collected: %s' % (total_payment_before_delivery))  
             # Calculate collection amount
             collection_amount = 0.0
             
@@ -218,7 +219,6 @@ class DailySalesWizard(models.TransientModel):
             _logger.info('Sale Amount: %s' % (sale_order.amount_total))
             _logger.info('Collection Amount: %s' % (collection_amount))
             _logger.info('Balance Amount: %s' % (balance_amount))
-            
             sn += 1
             sale_total += collection_amount
 
