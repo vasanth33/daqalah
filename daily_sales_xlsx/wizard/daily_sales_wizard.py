@@ -4,6 +4,9 @@ import xlsxwriter
 import base64
 from datetime import date
 from datetime import datetime
+import logging
+_logger = logging.getLogger(__name__)
+
 
 
 class DailySalesWizard(models.TransientModel):
@@ -212,6 +215,10 @@ class DailySalesWizard(models.TransientModel):
                 payment_method,
                 balance_amount
             ])
+            _logger.info('Sale Amount: %s' % (sale_order.amount_total))
+            _logger.info('Collection Amount: %s' % (collection_amount))
+            _logger.info('Balance Amount: %s' % (balance_amount))
+            
             sn += 1
             sale_total += collection_amount
 
