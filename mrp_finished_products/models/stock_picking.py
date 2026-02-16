@@ -241,8 +241,7 @@ class StockPicking(models.Model):
                 if mo:
                     mo.state = 'done'
                     mo.write({'state':'done'})
-            else:
-                record.delivered_date = fields.Date.today()        
+            record.delivered_date = fields.Date.today()        
         return super().button_validate()
 
     @api.model

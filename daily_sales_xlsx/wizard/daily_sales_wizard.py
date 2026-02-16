@@ -125,150 +125,111 @@ class DailySalesWizard(models.TransientModel):
         sn = 1
         sale_total = 0
         processed_sale_orders = set()  # Track which sale orders we've already processed
-
-        # First, fetch delivery orders with delivered_date on the selected date
         delivery_orders = self.env['stock.picking'].search([
             ('delivered_date', '=', self.date),
             ('delivered_date', '!=', False),
             ('picking_type_code', '=', 'outgoing'),  # Only delivery orders
             ('state', '=', 'done')  # Only completed deliveries
         ])
-        _logger.info('Delivery Orders: %s' % (delivery_orders))
+        
         # Process delivery orders
         for delivery in delivery_orders:
             sale_order = delivery.sale_id
-
+        
             if not sale_order:
                 continue
-
+        
             # Mark this sale order as processed
             processed_sale_orders.add(sale_order.id)
-
-            # Get all payments for this sale order
+        
+            # Get all invoices for this sale order
             invoice_ids = self.env['account.move'].search([
                 ('invoice_origin', '=', sale_order.name),
                 ('move_type', '=', 'out_invoice')
             ])
-
-            total_payment_before_delivery = 0.0
-            payment_on_delivery_date = 0.0
+        
+            collection_amount = 0.0
             payment_method = ''
-            delivery_date = delivery.delivered_date
-
-            # Get all payments related to this sale order
+            total_paid = 0.0
+            payment_exists = False
+            # Get all payments related to this sale order (any date)
             for invoice in invoice_ids:
                 payment_ids = self.env['account.payment'].search([
-                    ('reconciled_invoice_ids', 'in', invoice.ids),
+                    ('invoice_ids', 'in', invoice.ids),('date','=',self.date),
                     ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                 ])
+                
                 for payment in payment_ids:
-                    payment_date = payment.date
-                    _logger.info('Payment Date: %s' % (payment_date))
-                    _logger.info('Payment Collected: %s' % (delivery_date))
+                    payment_exists = True  # Payment found for this sale order
+                    payment_amount = payment.amount if payment.payment_type == 'inbound' else -payment.amount
+                    total_paid += payment_amount
                     
-                    # Check if payment was made before delivery date
-                    if payment_date < delivery_date:
-                        if payment.payment_type == 'inbound':
-                            total_payment_before_delivery += payment.amount
-                        else:
-                            total_payment_before_delivery -= payment.amount
+                    # Accumulate all payment amounts as collection
+                    collection_amount += payment_amount
                     
-                    # Check if payment was made on delivery date
-                    elif payment_date == delivery_date:
-                        if payment.payment_type == 'inbound':
-                            payment_on_delivery_date += payment.amount
-                        else:
-                            payment_on_delivery_date -= payment.amount
-                        
-                        # Get payment method from the payment on delivery date
-                        if payment.payment_method_line_id:
-                            payment_method = payment.payment_method_line_id.name
-            _logger.info('Payment Collected: %s' % (total_payment_before_delivery))  
-            # Calculate collection amount
-            collection_amount = 0.0
-            
-            # If sale order amount equals total payment before delivery, it's advance payment
-            # So collection amount on delivery date is 0
-            if abs(sale_order.amount_total - total_payment_before_delivery) < 0.01:  # Small tolerance for float comparison
+                    # Get payment method (preferably from the latest/first payment)
+                    if payment.payment_method_line_id and not payment_method:
+                        payment_method = payment.payment_method_line_id.name
+        
+            # If no payment exists, set collection_amount to 0
+            if not payment_exists:
                 collection_amount = 0.0
-            else:
-                # Otherwise, collection amount is the payment made on delivery date
-                collection_amount = payment_on_delivery_date
-
+        
             # Update cash/card totals based on collection
             if collection_amount > 0:
                 if payment_method == 'Cash':
                     cash_total += collection_amount
                 else:
                     card_total += collection_amount
-
+        
             # Calculate balance amount
-            total_paid = total_payment_before_delivery + payment_on_delivery_date
-            balance_amount = sale_order.amount_total - total_paid
-
+            if collection_amount > 0:
+                balance_amount = sale_order.amount_total - total_paid
+            else:
+                balance_amount = 0     
+        
             # Add to sales lines
             sales_lines.append([
                 sn,
                 sale_order.name,
                 sale_order.partner_id.name or '',
                 sale_order.amount_total,
-                collection_amount,  # Collection amount (0 if advance payment)
+                collection_amount,  # Total collection amount if payment exists, else 0
                 payment_method,
                 balance_amount
             ])
-            _logger.info('Sale Amount: %s' % (sale_order.amount_total))
-            _logger.info('Collection Amount: %s' % (collection_amount))
-            _logger.info('Balance Amount: %s' % (balance_amount))
             sn += 1
             sale_total += collection_amount
-
-        # Now process payments on the selected date that are NOT linked to delivery orders
         payment_ids = self.env['account.payment'].search([
             ('date', '=', self.date),
             ('state', 'in', ['paid', 'in_process', 'posted', 'reconciled']),
             ('payment_type', 'in', ['inbound', 'outbound'])
         ])
-
         for payment in payment_ids:
-            # Skip if it's a customer advance payment (will be handled in advance section)
             if payment.journal_id.name == 'Customer Advance':
                 continue
-
             sale_amount = 0.0
             sale_order = None
-
-            # Get sale order from invoice
             if payment.reconciled_invoice_ids:
                 if payment.reconciled_invoice_ids[0].invoice_origin:
                     sale_order = self.env['sale.order'].search([
                         ('name', '=', payment.reconciled_invoice_ids[0].invoice_origin)
                     ], limit=1)
-                    
                     if sale_order:
-                        # Skip if this sale order was already processed via delivery
                         if sale_order.id in processed_sale_orders:
                             continue
-                        
                         sale_amount = sale_order.amount_total
                         processed_sale_orders.add(sale_order.id)
-
-            # If no sale order found, this might be a direct payment
             if not sale_order:
                 continue
-
-            # Calculate totals based on payment method
             payment_amount = payment.amount if payment.payment_type == 'inbound' else -payment.amount
-            
             if payment.payment_method_line_id.name == 'Cash':
                 cash_total += payment_amount
             else:
                 card_total += payment_amount
-
-            # Calculate balance amount
             balance_amount = 0.0
             for inv in payment.reconciled_invoice_ids:
                 balance_amount += inv.amount_residual
-
             sales_lines.append([
                 sn,
                 sale_order.name if sale_order else payment.name,
@@ -280,7 +241,7 @@ class DailySalesWizard(models.TransientModel):
             ])
             sn += 1
             sale_total += payment_amount
-
+        
         # Payment summary by mode
         for k, v in salepayments.items():
             sheet.write(row, 1, str(k).capitalize())
@@ -305,7 +266,11 @@ class DailySalesWizard(models.TransientModel):
         sheet.write(row, 5, sale_adv, total_format)
         sheet.write(row, 7, sale_bal, total_format)
         row += 3
-
+        
+        grand_sale_total = sale_total_full + pos_total
+        sheet.write(row, 3, 'GRAND SALES', header_format)
+        sheet.write(row, 4, grand_sale_total, total_format)
+        row += 3
 
         grand_sale_total = sale_total_full + pos_total
         sheet.write(row, 3, 'GRAND SALES', header_format)
