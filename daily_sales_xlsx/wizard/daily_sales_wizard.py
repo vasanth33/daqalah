@@ -149,15 +149,31 @@ class DailySalesWizard(models.TransientModel):
             ])
         
             collection_amount = 0.0
+            previous_collection_amount = 0.0
             payment_method = ''
             total_paid = 0.0
             payment_exists = False
+            previous_payment_ids = False
             # Get all payments related to this sale order (any date)
             for invoice in invoice_ids:
-                payment_ids = self.env['account.payment'].search([
+                payment_ids = self.env['account.payment'].sudo().search([
                     ('invoice_ids', 'in', invoice.ids),('date','=',self.date),
                     ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                 ])
+                if not payment_ids:
+                    payment_ids = self.env['account.payment'].sudo().search([
+                        ('invoice_ids', 'in', invoice.ids),('date','=',self.date),
+                        ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
+                    ])
+                previous_payment_ids = self.env['account.payment'].sudo().search([
+                    ('invoice_ids', 'in', invoice.ids),('date','<',self.date),
+                    ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
+                ])
+                if not previous_payment_ids:
+                    previous_payment_ids = self.env['account.payment'].sudo().search([
+                        ('reconciled_invoice_ids', 'in', invoice.ids),('date','<',self.date),
+                        ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
+                    ])                    
                 
                 for payment in payment_ids:
                     payment_exists = True  # Payment found for this sale order
@@ -170,6 +186,10 @@ class DailySalesWizard(models.TransientModel):
                     # Get payment method (preferably from the latest/first payment)
                     if payment.payment_method_line_id and not payment_method:
                         payment_method = payment.payment_method_line_id.name
+
+                for payment in previous_payment_ids:
+                    previous_payment_amount = payment.amount if payment.payment_type == 'inbound' else -payment.amount
+                    previous_collection_amount += previous_payment_amount
         
             # If no payment exists, set collection_amount to 0
             if not payment_exists:
@@ -184,7 +204,7 @@ class DailySalesWizard(models.TransientModel):
         
             # Calculate balance amount
             if collection_amount > 0:
-                balance_amount = sale_order.amount_total - total_paid
+                balance_amount = sale_order.amount_total - total_paid - previous_collection_amount
             else:
                 balance_amount = 0     
         
