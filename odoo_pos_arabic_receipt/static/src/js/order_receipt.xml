@@ -9,6 +9,21 @@
                 <!-- Branch Address Section - Centered Format -->
                 <t t-if="pos.config.enable_arabic_receipt">
                     <div style="text-align: center; margin-top: 5px; margin-bottom: 10px;">
+                        <!-- Company Logo - Using image URL approach -->
+                        <div style="margin-bottom: 10px;">
+                            <img t-att-src="'/web/image/res.company/' + pos.company.id + '/logo'" 
+                                 style="max-width: 150px; max-height: 80px; height: auto;" 
+                                 alt="Company Logo"
+                                 onerror="this.style.display='none'"/>
+                        </div>
+                        
+                        <!-- Company Name -->
+                        <t t-if="pos.company.name">
+                            <div style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">
+                                <t t-esc="pos.company.name"/>
+                            </div>
+                        </t>
+                        
                         <div style="font-size: 13px; font-weight: bold; margin-bottom: 5px;">
                             <span style="direction: rtl;">Tax Invoice</span> / <span>فاتورة ضريبية</span>
                         </div>
@@ -320,29 +335,6 @@
                         </t>
                     </div>
                 </t>
-
-                <!-- Terms and Conditions Section -->
-                <t t-if="pos.config.enable_arabic_receipt">
-                    <div style="margin-top: 10px; margin-bottom: 10px;">
-                        <div style="text-align: center; font-weight: bold; font-size: 11px; margin-bottom: 8px;">
-                            Terms and Conditions:
-                        </div>
-                        
-                        <div style="text-align: left; font-size: 8px; line-height: 1.5;">
-                            <div style="margin: 2px 0;">
-                                • Exchange is valid for ready-made items within 5 days from the date of purchase, provided there is original receipt and the item is in original condition, unused and not altered with original hangtags and labels attached.
-                            </div>
-                            <div style="margin: 2px 0;">
-                                • Alteration on ready-made item can be done for free of charge if requested on the date of purchase, an additional charge shall incur as per the charge list for alterations requested.
-                            </div>
-                            <div style="margin: 2px 0; direction: rtl; text-align: right;">
-                                • يتم استبدال المنتجات الجاهزة خلال 5 أيام فقط من تاريخ الشراء، بشرط وجود الفاتورة الأصلية وأن تكون البضاعة في حالتها الأصلية، غير مستخدمة مع وجود البطاقات والملصقات الأصلية وملحقاتها.
-                            </div>
-                        </div>
-                        <div style="text-align: center; margin: 8px 0;">--------------------------------</div>
-                    </div>
-                </t>
-
                 <div class="before-footer" />
 
             </div>
