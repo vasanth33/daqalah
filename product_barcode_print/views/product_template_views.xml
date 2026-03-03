@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Add Print Barcode smart button + custom_barcode field to product template form -->
+    <record id="product_template_form_view_barcode_btn" model="ir.ui.view">
+        <field name="name">product.template.form.barcode.print</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+
+            <!-- Smart button in the button box -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+                    name="action_print_barcode"
+                    string="Print Barcode"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-barcode"
+                    title="Print barcode label (3.8cm x 2.5cm)"
+                />
+            </xpath>
+
+            <!-- Add Barcode field below the product name field -->
+            <xpath expr="//field[@name='barcode']" position="replace">
+                <field name="custom_barcode"
+                       string="Barcode"
+                       placeholder="e.g. 1234567890128"
+                />
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>
