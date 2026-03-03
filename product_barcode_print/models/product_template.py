@@ -1,7 +1,13 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 import base64
 import io
+import logging
+from barcode import Code128
+from barcode.writer import ImageWriter
+
+_logger = logging.getLogger(__name__)
 
 
 class ProductTemplate(models.Model):
@@ -25,9 +31,6 @@ class ProductTemplate(models.Model):
         for rec in self:
             if rec.custom_barcode:
                 try:
-                    from barcode import Code128
-                    from barcode.writer import ImageWriter
-
                     buffer = io.BytesIO()
                     options = {
                         'module_width': 0.4,
@@ -43,16 +46,30 @@ class ProductTemplate(models.Model):
                     code.write(buffer, options=options)
                     buffer.seek(0)
                     rec.custom_barcode_image = base64.b64encode(buffer.read()).decode('utf-8')
-                except Exception:
+                except Exception as e:
+                    _logger.error("Failed to generate barcode for %s: %s", rec.custom_barcode, e)
                     rec.custom_barcode_image = False
             else:
                 rec.custom_barcode_image = False
 
     def action_print_barcode(self):
+        """Print barcode for a single product (form view smart button)."""
         if not self.custom_barcode:
-            raise models.ValidationError(
+            raise ValidationError(
                 'Please set a Barcode on this product before printing.'
             )
         return self.env.ref(
             'product_barcode_print.action_report_product_barcode'
         ).report_action(self)
+
+    def action_print_barcode_multi(self):
+        """Print barcodes for multiple selected products (list view action)."""
+        records_with_barcode = self.filtered(lambda r: r.custom_barcode)
+        if not records_with_barcode:
+            raise ValidationError(
+                'None of the selected products have a Barcode set. '
+                'Please set a Barcode on at least one product before printing.'
+            )
+        return self.env.ref(
+            'product_barcode_print.action_report_product_barcode'
+        ).report_action(records_with_barcode)

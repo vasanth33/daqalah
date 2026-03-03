@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
-    <!-- Add Print Barcode smart button + custom_barcode field to product template form -->
     <record id="product_template_form_view_barcode_btn" model="ir.ui.view">
         <field name="name">product.template.form.barcode.print</field>
         <field name="model">product.template</field>
         <field name="inherit_id" ref="product.product_template_only_form_view"/>
         <field name="arch" type="xml">
-
-            <!-- Smart button in the button box -->
-            <xpath expr="//div[@name='button_box']" position="inside">
+            <xpath expr="//button[@name='action_open_label_layout']" position="after">
                 <button
                     name="action_print_barcode"
                     string="Print Barcode"
@@ -19,15 +15,35 @@
                     title="Print barcode label (3.8cm x 2.5cm)"
                 />
             </xpath>
-
-            <!-- Add Barcode field below the product name field -->
             <xpath expr="//field[@name='barcode']" position="replace">
                 <field name="custom_barcode"
                        string="Barcode"
                        placeholder="e.g. 1234567890128"
                 />
             </xpath>
+        </field>
+    </record>
 
+    <record id="product_template_list_view_print_labels" model="ir.ui.view">
+        <field name="name">product.template.list.print.labels</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="action">action_print_barcode_multi</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_print_barcode_multi" model="ir.actions.server">
+        <field name="name">Print Barcode</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+if records:
+    action = records.action_print_barcode_multi()
         </field>
     </record>
 
