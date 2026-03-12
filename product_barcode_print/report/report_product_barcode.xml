@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- Custom Paper Format: exactly 3.8cm x 2.5cm -->
     <record id="paperformat_product_barcode" model="report.paperformat">
         <field name="name">Product Barcode Label (3.8 x 2.5 cm)</field>
         <field name="default">False</field>
@@ -11,14 +10,13 @@
         <field name="orientation">Portrait</field>
         <field name="margin_top">1</field>
         <field name="margin_bottom">1</field>
-        <field name="margin_left">1</field>
-        <field name="margin_right">1</field>
+        <field name="margin_left">3</field>
+        <field name="margin_right">0</field>
         <field name="header_line">False</field>
-        <field name="header_spacing">2</field>
+        <field name="header_spacing">0</field>
         <field name="dpi">96</field>
     </record>
 
-    <!-- Report Action -->
     <record id="action_report_product_barcode" model="ir.actions.report">
         <field name="name">Product Barcode Label</field>
         <field name="model">product.template</field>
@@ -28,72 +26,96 @@
         <field name="paperformat_id" ref="paperformat_product_barcode"/>
     </record>
 
-    <!-- QWeb Report Template -->
     <template id="report_product_barcode_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="product">
-                <div class="page">
+                <div class="page" style="
+                    width: 38mm;
+                    height: 25mm;
+                    margin: 0;
+                    padding: 1mm;
+                    box-sizing: border-box;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: space-evenly;
+                    font-family: Arial, sans-serif;
+                    overflow: hidden;
+                    page-break-after: always;
+                ">
                     <style>
                         @page {
                             size: 38mm 25mm;
-                            margin: 1mm;
+                            margin: 0;
+                        }
+                        html, body {
+                            margin: 0;
+                            padding: 0;
+                            width: 38mm;
+                            height: 25mm;
                         }
                         * { box-sizing: border-box; margin: 0; padding: 0; }
-                        .label-wrapper {
-                            width: 36mm;
-                            height: 23mm;
-                            display: flex;
-                            flex-direction: column;
-                            align-items: center;
-                            justify-content: center;
-                            font-family: Arial, sans-serif;
-                            overflow: hidden;
-                        }
+
                         .product-name {
-                            font-size: 5.5pt;
+                            font-size: 6pt;
                             font-weight: bold;
                             text-align: center;
                             width: 36mm;
                             white-space: nowrap;
                             overflow: hidden;
                             text-overflow: ellipsis;
-                            line-height: 1.3;
-                            margin-bottom: 1mm;
+                            line-height: 1.2;
+                        }
+                        .product-price {
+                            font-size: 6pt;
+                            font-weight: bold;
+                            text-align: center;
+                            line-height: 1.2;
+                        }
+                        .barcode-wrap {
+                            width: 36mm;
+                            text-align: center;
                         }
                         .barcode-img {
-                            width: 34mm;
-                            height: 11mm;
+                            width: 36mm;
+                            height: 17mm;
                             display: block;
+                            margin: 0 auto;
                         }
                         .barcode-number {
-                            font-size: 4.5pt;
+                            font-size: 5pt;
                             text-align: center;
-                            letter-spacing: 0.3pt;
-                            margin-top: 0.8mm;
+                            letter-spacing: 0.2pt;
+                            line-height: 1.2;
+                        }
+                        .no-barcode {
+                            font-size: 5pt;
+                            color: red;
+                            text-align: center;
                         }
                     </style>
-
-                    <div class="label-wrapper">
-                        <div class="product-name">
-                            <t t-esc="product.name"/>
-                        </div>
-
-                        <!-- Barcode as embedded base64 image - works in wkhtmltopdf -->
+                    <div class="product-name">
+                        <t t-esc="product.name"/>
+                    </div>
+					<div class="product-price">
+					    <span><t t-esc="product.currency_id.name"/></span>
+					    <span style="margin-left: 3pt;"><t t-esc="'%.2f' % product.list_price"/></span>
+					</div>
+                    <div class="barcode-wrap">
                         <t t-if="product.custom_barcode_image">
                             <img class="barcode-img"
                                  t-attf-src="data:image/png;base64,{{ product.custom_barcode_image }}"
                                  alt="barcode"/>
                         </t>
                         <t t-else="">
-                            <div style="font-size:5pt;color:red;text-align:center;">
-                                No Barcode Set
-                            </div>
+                            <div class="no-barcode">No Barcode Set</div>
                         </t>
-
-                        <div class="barcode-number">
-                            <t t-esc="product.custom_barcode"/>
-                        </div>
                     </div>
+
+                    <div class="barcode-number">
+                        <t t-esc="product.custom_barcode"/>
+                    </div>
+
                 </div>
             </t>
         </t>
