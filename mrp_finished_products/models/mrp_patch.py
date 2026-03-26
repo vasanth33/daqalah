@@ -21,8 +21,9 @@ class MrpProduction(models.Model):
 
     def action_print_job_sheet(self):
         for record in self:
-            record.state = 'cutting'
-            record.sale_id.sudo().product_state = 'cutting'
+            if record.state == 'progress':
+                record.state = 'cutting'
+                record.sale_id.sudo().product_state = 'cutting'
         return self.env.ref('mrp_finished_products.action_report_job_sheet').sudo().report_action(self)
 
     def _generate_unique_barcode(self):

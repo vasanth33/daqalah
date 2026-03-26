@@ -1,308 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
+
+	<!-- Custom A5 Paper Format - No Header/Footer, No Spacing -->
+	<data noupdate="1">
+		<record id="paperformat_euro_a5" model="report.paperformat">
+			<field name="name">A5</field>
+			<field name="default" eval="False" />
+			<field name="format">A5</field>
+			<field name="orientation">Portrait</field>
+			<field name="margin_top">100</field>
+			<field name="margin_bottom">0</field>
+			<field name="margin_left">0</field>
+			<field name="margin_right">0</field>
+			<field name="header_line" eval="False" />
+			<field name="header_spacing">0</field>
+			<field name="dpi">90</field>
+			<field name="css_margins" eval="False" />
+		</record>
+	</data>
+
 	<!-- QWeb Template -->
 	<template id="report_sale_order_job_sheet">
-		<t t-call="web.external_layout">
+		<t t-call="web.basic_layout">
 			<t t-foreach="docs" t-as="o">
-				<t t-set="company" t-value="o.company_id" />
+
 				<div class="page">
-					<main style="width:100%; height:100%;">
-						<style>
-							/* A5 Page Setup */
-							@page {
-							size: A5 portrait;
-							margin: 8mm 0mm 8mm 0mm;
-							}
+					<style>
+						html, body {
+						margin: 0 !important;
+						padding: 0 !important;
+						font-family: Arial, sans-serif;
+						}
+						.page {
+						margin: 0 !important;
+						padding: 0 !important;
+						}
+						h1 {
+						margin: 0 !important;
+						padding: 0 !important;
+						}
+						body {
+						margin: 0;
+						padding: 0;
+						}
 
-							body {
-							margin: 0;
-							padding: 0;
-							}
+						.header {
+						color: #1F4E79;
+						font-weight: bold;
+						font-size: 22px; /* reduced for A5 */
+						text-align: center;
+						margin-top: 2mm
+						}
 
-							.header {
-							color: #1F4E79;
-							font-weight: bold;
-							font-size: 22px; /* reduced for A5 */
-							text-align: center;
-							}
+						.job-table {
+						border: 1px solid #1F4E79;
+						border-collapse: collapse;
+						width: 100%;
+						font-size: 12px; /* reduced */
+						font-weight: bold;
+						color: #1F4E79;
+						margin-bottom: 3mm;
+						}
 
-							.job-table {
-							border: 1px solid #1F4E79;
-							border-collapse: collapse;
-							width: 100%;
-							font-size: 12px; /* reduced */
-							font-weight: bold;
-							color: #1F4E79;
-							margin-bottom: 3mm;
-							}
+						.job-table td, .job-table th {
+						border: 2px solid #1F4E79;
+						padding: 2px 4px;
+						text-align: center;
+						font-size: 12px; /* reduced */
+						font-weight: bold;
+						color: #1F4E79;
+						}
 
-							.job-table td, .job-table th {
-							border: 2px solid #1F4E79;
-							padding: 2px 4px;
-							text-align: center;
-							font-size: 12px; /* reduced */
-							font-weight: bold;
-							color: #1F4E79;
-							}
+						.header-box {
+						color: white;
+						font-weight: bold;
+						text-align: center;
+						padding: 4px;
+						font-size: 10px;
+						}
 
-							.header-box {
-							color: white;
-							font-weight: bold;
-							text-align: center;
-							padding: 4px;
-							font-size: 10px;
-							}
+						h3 {
+						font-size: 14px;
+						color: #1F4E79;
+						margin: 0 0 5mm 0;
+						font-weight: bold;
+						}
 
-							h3 {
-							font-size: 14px;
-							color: #1F4E79;
-							margin: 0 0 5mm 0;
-							font-weight: bold;
-							}
+						h5 {
+						font-size: 14px;
+						margin: 2mm 0;
+						font-weight: bold;
+						}
 
-							h5 {
-							font-size: 14px;
-							margin: 2mm 0;
-							font-weight: bold;
-							}
+						span.checkbox {
+						display: inline-block;
+						width: 20px;
+						height: 20px;
+						border: 2px solid #1F4E79;
+						text-align: center;
+						}
+					</style>
+					<br />
+					<br />
+					<h1 class="header">MAN JOB SHEET</h1>
+					<!-- Basic Info Table -->
+					<table class="job-table">
+						<tr>
+							<td style="text-align:left; padding:4px;">Bill
+								Number:</td>
+							<td style="text-align:left; padding:4px;">
+								<span
+									t-esc="(o.sale_id.sudo().bill_number or '') + ' - ' + (o.sale_id.sudo().bill_number_value or '')" />
+							</td>
+							<td style="text-align:left; padding:4px;">Order
+								Date:</td>
+							<td style="text-align:left; padding:4px;">
+								<span t-field="o.sale_id.sudo().date_order" />
+							</td>
+						</tr>
+						<tr>
+							<td style="width:15%; text-align:left; padding:4px;">Order
+								No :</td>
+							<td style="width:35%; text-align:left; padding:4px;">
+								<span t-field="o.sale_id.sudo().name" />
+							</td>
+							<td style="width:15%; text-align:left; padding:4px;">Completion
+								Date:</td>
+							<td style="width:35%; text-align:left; padding:4px;">
+								<span t-field="o.sale_id.sudo().fcl_date" />
+							</td>
+						</tr>
+						<tr>
+							<td style="text-align:left; padding:4px;">Product
+								Code:</td>
+							<td style="text-align:left; padding:4px;">
+								<t t-foreach="o.sale_id.sudo().order_line"
+									t-as="line">
+									<span t-field="line.product_id.display_name" />
+									<br />
+								</t>
+							</td>
+							<td style="text-align:left; padding:4px;">Delivery
+								Date:</td>
+							<td style="text-align:left; padding:4px;">
+								<span t-field="o.sale_id.sudo().del_date" />
+							</td>
+						</tr>
+						<tr>
+							<td style="text-align:left; padding:4px;">Customer:</td>
+							<td style="text-align:left; padding:4px;">
+								<span t-field="o.sale_id.sudo().partner_id.name" />
+							</td>
+							<td />
+							<td />
+						</tr>
+					</table>
 
-							span.checkbox {
-							display: inline-block;
-							width: 20px;
-							height: 20px;
-							border: 2px solid #1F4E79;
-							text-align: center;
-							}
+					<!-- Urgent / Normal Table -->
+					<table class="job-table">
+						<tr>
+							<td class="header-box" style="width:50%;">URGENT</td>
+							<td class="header-box" style="width:50%;">NORMAL</td>
+						</tr>
+						<tr>
+							<td style="text-align:center; padding:3px;">
+								<span class="checkbox" />
+							</td>
+							<td style="text-align:center; padding:3px;">
+								<span class="checkbox" />
+							</td>
+						</tr>
+					</table>
 
-						</style>
+					<!-- Particulars -->
+					<h5>Particulars:</h5>
+					<table class="job-table">
+						<tr>
+							<td style="text-align:left; padding:3px;">Cutter ID</td>
+						</tr>
+					</table>
 
-						<h1 class="header">MAN JOB SHEET</h1>
+					<!-- Fabric Table -->
+					<table class="job-table">
+						<tr>
+							<th style="width:15%; padding:2px;" />
+							<th style="width:45%; padding:2px;">Fabric Name</th>
+							<th style="width:20%; padding:2px;">Code</th>
+							<th style="width:20%; padding:2px;">Mtr</th>
+						</tr>
+						<tr>
+							<td rowspan="7"
+								style="text-align:center; vertical-align:middle; width:15%;">
+								Fabric</td>
+							<td style="height:20px;" />
+							<td />
+							<td />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+						</tr>
+					</table>
 
-						<!-- Basic Info Table -->
-						<table class="job-table">
-							<tr>
-								<td style="text-align:left; padding:4px;">
-									Bill Number:</td>
-								<td style="text-align:left; padding:4px;">
-									<span t-esc="(o.sale_id.sudo().bill_number or '') + ' - ' + (o.sale_id.sudo().bill_number_value or '')"/>
-								</td>
-								<td style="text-align:left; padding:4px;">Order
-									Date:</td>
-								<td style="text-align:left; padding:4px;">
-									<span t-field="o.sale_id.sudo().date_order" />
-								</td>
-							</tr>
+					<!-- Master / Tailor Table -->
+					<table class="job-table">
+						<tr>
+							<td colspan="5"
+								style="text-align:left; padding:3px;">Master ID</td>
+						</tr>
+						<tr>
+							<td style="width:20%; text-align:left; padding:4px;">
+								Emarati <span class="checkbox"
+									style="float:right;" /></td>
+							<td style="width:20%; text-align:left; padding:4px;">
+								Kuwaiti <span class="checkbox"
+									style="float:right;" /></td>
+							<td style="width:20%; text-align:left; padding:4px;">
+								Omani <span class="checkbox"
+									style="float:right;" /></td>
+							<td style="width:20%; text-align:left; padding:4px;">
+								Qatari <span class="checkbox"
+									style="float:right;" /></td>
+							<td style="width:20%; text-align:left; padding:4px;">
+								Saudi <span class="checkbox"
+									style="float:right;" /></td>
+						</tr>
+						<tr>
+							<td style="text-align:left; padding:3px;">Tailor ID</td>
+							<td style="padding:3px;">Start</td>
+							<td style="padding:3px;">Finish</td>
+							<td style="padding:3px;" />
+							<td style="padding:3px;" />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+							<td />
+							<td />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+							<td />
+							<td />
+						</tr>
+						<tr style="height:20px;">
+							<td />
+							<td />
+							<td />
+							<td />
+							<td />
+						</tr>
+					</table>
 
+					<!-- Other Materials -->
+					<h5>Other Materials:</h5>
+					<table class="job-table" style="margin-bottom:0;">
+						<tr>
+							<td style="width:30%; text-align:left; padding:2px;">Readymade
+								Tarboosh</td>
+							<td style="width:70%; padding:2px;" />
+						</tr>
+						<tr>
+							<td style="width:30%; text-align:left; padding:2px;">Tarboosh
+								by Employee</td>
+							<td style="width:70%; padding:2px;" />
+						</tr>
+						<tr>
+							<td style="width:30%; text-align:left; padding:2px;">Final
+								Checking</td>
+							<td style="width:70%; padding:2px;" />
+						</tr>
+					</table>
+					<br />
+					<table class="job-table" style="margin-bottom:0;">
+						<tr>
+							<td style="width:30%; text-align:left; padding:2px;">Time
+								of Final Checking</td>
+							<td style="width:70%; padding:2px;" />
+						</tr>
+					</table>
 
-							<tr>
-								<td
-									style="width:15%; text-align:left; padding:4px;">Order
-									No :</td>
-								<td
-									style="width:35%; text-align:left; padding:4px;">
-									<span t-field="o.sale_id.sudo().name" />
-								</td>
-								<td
-									style="width:15%; text-align:left; padding:4px;">Completion
-									Date:</td>
-								<td
-									style="width:35%; text-align:left; padding:4px;">
-									<span t-field="o.sale_id.sudo().fcl_date" />
-								</td>
-							</tr>
-							<tr>
-								<td style="text-align:left; padding:4px;">Product
-									Code:</td>
-								<td style="text-align:left; padding:4px;">
-									<t t-foreach="o.sale_id.sudo().order_line" t-as="line">
-										<span
-											t-field="line.product_id.display_name" />
-										<br />
-									</t>
-								</td>
-								<td style="text-align:left; padding:4px;">Delivery
-									Date:</td>
-								<td style="text-align:left; padding:4px;">
-									<span t-field="o.sale_id.sudo().del_date" />
-								</td>
-							</tr>
-							<tr>
-								<td style="text-align:left; padding:4px;">
-									Customer:</td>
-								<td style="text-align:left; padding:4px;">
-									<span t-field="o.sale_id.sudo().partner_id.name" />
-								</td>
-								<td></td>
-								<td></td>
-							</tr>
-						</table>
-
-						<!-- Urgent / Normal Table -->
-						<table class="job-table">
-							<tr>
-								<td class="header-box" style="width:50%;">URGENT</td>
-								<td class="header-box" style="width:50%;">NORMAL</td>
-							</tr>
-							<tr>
-								<td
-									style="width:20%; text-align:center; padding:3px;">
-									<span class="checkbox" />
-								</td>
-								<td
-									style="width:20%; text-align:center; padding:3px;">
-									<span class="checkbox" />
-								</td>
-							</tr>
-						</table>
-
-						<!-- Particulars Table -->
-						<h5>Particulars:</h5>
-						<table class="job-table">
-							<tr>
-								<td rowspan="7" style="text-align:left; padding:3px;">Cutter ID</td>
-							</tr>
-						</table>
-						<table class="job-table">
-							<tr>
-								<th style="width:15%; padding:2px;" />
-								<th style="width:45%; padding:2px;">Fabric Name</th>
-								<th style="width:20%; padding:2px;">Code</th>
-								<th style="width:20%; padding:2px;">Mtr</th>
-							</tr>
-							<tr>
-								<td rowspan="7"
-									style="text-align:center; vertical-align:middle; width:15%;">
-									Fabric</td>
-								<td style="height:20px;" />
-								<td />
-								<td />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-							</tr>
-						</table>
-
-						<!-- Master / Tailor Table -->
-						<table class="job-table">
-							<tr>
-								<td colspan="5"
-									style="text-align:left; padding:3px;">Master
-									ID</td>
-							</tr>
-							<tr>
-								<td
-									style="width:20%; text-align:left; padding:4px;">
-									Emarati <span class="checkbox"
-										style="float:right;" /></td>
-								<td
-									style="width:20%; text-align:left; padding:4px;">
-									Kuwaiti <span class="checkbox"
-										style="float:right;" /></td>
-								<td
-									style="width:20%; text-align:left; padding:4px;">
-									Omani <span class="checkbox"
-										style="float:right;" /></td>
-								<td
-									style="width:20%; text-align:left; padding:4px;">
-									Qatari <span class="checkbox"
-										style="float:right;" /></td>
-								<td
-									style="width:20%; text-align:left; padding:4px;">
-									Saudi <span class="checkbox"
-										style="float:right;" /></td>
-							</tr>
-							<tr>
-								<td style="text-align:left; padding:3px;">Tailor
-									ID</td>
-								<td style="padding:3px;">Start</td>
-								<td style="padding:3px;">Finish</td>
-								<td style="padding:3px;" />
-								<td style="padding:3px;" />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-								<td />
-								<td />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-								<td />
-								<td />
-							</tr>
-							<tr style="height:20px;">
-								<td />
-								<td />
-								<td />
-								<td />
-								<td />
-							</tr>
-						</table>
-
-						<!-- Other Materials Table -->
-						<h5>Other Materials:</h5>
-						<table class="job-table" style="margin-bottom:0;">
-							<tr>
-								<td
-									style="width:30%; text-align:left; padding:2px;">Readymade
-									Tarboosh</td>
-								<td style="width:70%; padding:2px;" />
-							</tr>
-							<tr>
-								<td
-									style="width:30%; text-align:left; padding:2px;">Tarboosh
-									by Employee</td>
-								<td style="width:70%; padding:2px;" />
-							</tr>
-							<tr>
-								<td
-									style="width:30%; text-align:left; padding:2px;">Final
-									Checking</td>
-								<td style="width:70%; padding:2px;" />
-							</tr>
-						</table>
-						<br />
-						<table class="job-table" style="margin-bottom:0;">
-							<tr>
-								<td
-									style="width:30%; text-align:left; padding:2px;">Time
-									of Final Checking</td>
-								<td style="width:70%; padding:2px;" />
-							</tr>
-						</table>
-                        <div style="page-break-after: always;"/>
-					</main>
+					<div style="page-break-after: always;" />
 				</div>
+
 			</t>
 		</t>
 	</template>
+
 </odoo>

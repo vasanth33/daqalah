@@ -6,9 +6,8 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">sale_order_job_sheet_report.report_sale_order_job_sheet</field>
         <field name="report_file">sale_order_job_sheet_report.report_sale_order_job_sheet</field>
-<!--        <field name="binding_model_id" ref="mrp.model_mrp_production"/>
-        <field name="binding_type">report</field>
--->        <field name="print_report_name">'Job Sheet - %s' % (object.name)</field>
+     <field name="print_report_name">'Job Sheet - %s' % (object.name)</field>
+     <field name="paperformat_id" ref="sale_order_job_sheet_report.paperformat_euro_a5"/>
     </record>
     
     
