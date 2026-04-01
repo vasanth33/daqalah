@@ -292,11 +292,6 @@ class DailySalesWizard(models.TransientModel):
         sheet.write(row, 4, grand_sale_total, total_format)
         row += 3
 
-        grand_sale_total = sale_total_full + pos_total
-        sheet.write(row, 3, 'GRAND SALES', header_format)
-        sheet.write(row, 4, grand_sale_total, total_format)
-        row += 3
-        
         ######## ACCOUNT PAYMENTS #######
         sheet.merge_range(row, 1, row, 5, 'ADVANCE PAYMENTS', yellow_format)
         row += 2
@@ -305,7 +300,8 @@ class DailySalesWizard(models.TransientModel):
         sn = 1
         payments_acc = self.env['account.payment'].search([
             ('date', '=', self.date),
-            ('payment_type', '=', 'inbound')
+            ('payment_type', '=', 'inbound'),
+            ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
         ])
         acc_total = 0
         
@@ -395,7 +391,7 @@ class DailySalesWizard(models.TransientModel):
         # Get all payments again for sales orders
         payment_ids_sales = self.env['account.payment'].search([
             ('date', '=', self.date),
-            ('state', 'in', ['paid', 'in_process']),
+            ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
         ])
 
         for payment in payment_ids_sales:
