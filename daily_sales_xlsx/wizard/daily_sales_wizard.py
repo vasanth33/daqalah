@@ -58,7 +58,7 @@ class DailySalesWizard(models.TransientModel):
         sheet.merge_range(row, 1, row, 5, 'POS', yellow_format)
         row += 2
         # Get POS payments for the date
-        pos_orders = self.env['pos.order'].sudo().search([
+        pos_orders = self.env['pos.order'].search([
             ('date_order', '>=', f'{self.date} 00:00:00'),
             ('date_order', '<=', f'{self.date} 23:59:59'),
             ('state', '!=', 'draft')
@@ -70,7 +70,7 @@ class DailySalesWizard(models.TransientModel):
         cash_total = 0.0
         card_total = 0.0
         for order in pos_orders:
-            payment_ids = self.env['pos.payment'].sudo().search([('pos_order_id', '=', order.id)])
+            payment_ids = self.env['pos.payment'].search([('pos_order_id', '=', order.id)])
             for payment in payment_ids:
                 if payment.payment_method_id.name == 'Cash':
                     cash_total += payment.amount
@@ -125,7 +125,7 @@ class DailySalesWizard(models.TransientModel):
         sn = 1
         sale_total = 0
         processed_sale_orders = set()  # Track which sale orders we've already processed
-        delivery_orders = self.env['stock.picking'].sudo().search([
+        delivery_orders = self.env['stock.picking'].search([
             ('delivered_date', '=', self.date),
             ('delivered_date', '!=', False),
             ('picking_type_code', '=', 'outgoing'),  # Only delivery orders
@@ -143,7 +143,7 @@ class DailySalesWizard(models.TransientModel):
             processed_sale_orders.add(sale_order.id)
         
             # Get all invoices for this sale order
-            invoice_ids = self.env['account.move'].sudo().search([
+            invoice_ids = self.env['account.move'].search([
                 ('invoice_origin', '=', sale_order.name),
                 ('move_type', '=', 'out_invoice')
             ])
@@ -378,7 +378,7 @@ class DailySalesWizard(models.TransientModel):
                     }
                 
                 # Get payments for this order
-                payment_ids_pos = self.env['pos.payment'].sudo().search([('pos_order_id', '=', order.id)])
+                payment_ids_pos = self.env['pos.payment'].search([('pos_order_id', '=', order.id)])
                 for payment in payment_ids_pos:
                     if len(order.lines.mapped('sale_order_origin_id')) == 0:  # Only non-SO linked orders
                         if payment.payment_method_id.name == 'Cash':
@@ -387,7 +387,7 @@ class DailySalesWizard(models.TransientModel):
                             salesperson_data[salesperson.id]['card'] += payment.amount
                         salesperson_data[salesperson.id]['total'] += payment.amount
 
-        payment_ids_sales = self.env['account.payment'].sudo().search([
+        payment_ids_sales = self.env['account.payment'].search([
             ('date', '=', self.date),
             ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
         ])
@@ -403,7 +403,7 @@ class DailySalesWizard(models.TransientModel):
             sale_order = None
             for invoice in payment.reconciled_invoice_ids:
                 if invoice.invoice_origin:
-                    sale_order = self.env['sale.order'].sudo().search([
+                    sale_order = self.env['sale.order'].search([
                         ('name', '=', invoice.invoice_origin)
                     ], limit=1)
                     if sale_order:
