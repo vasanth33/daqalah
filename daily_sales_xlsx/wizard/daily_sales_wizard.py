@@ -340,6 +340,8 @@ class DailySalesWizard(models.TransientModel):
         row += 3
 
         ######## GRAND TOTAL ###########
+        sheet.write(row + 1, 2, 'TOTAL CASH COLLECTION', header_format)
+        sheet.write(row + 1, 3, cash_total, total_format)
 
         sheet.write(row+1, 2, 'TOTAL CASH COLLECTION', header_format)
         sheet.write(row+1, 3, cash_total, total_format)
@@ -347,10 +349,7 @@ class DailySalesWizard(models.TransientModel):
         sheet.write(row+2, 2, 'TOTAL VISA COLLECTION', header_format)
         sheet.write(row+2, 3, card_total, total_format)
 
-        sheet.write(row+4, 2, 'GRAND TOTAL', header_format)
-        sheet.write(row+4, 3, cash_total + card_total, total_format)
-
-        row += 6  # Add spacing after GRAND TOTAL
+        row += 6
 
         ######## SALESPERSON COLLECTION #########
         sheet.merge_range(row, 1, row, 5, 'SALESPERSON COLLECTION', yellow_format)
@@ -387,44 +386,54 @@ class DailySalesWizard(models.TransientModel):
                             salesperson_data[salesperson.id]['card'] += payment.amount
                         salesperson_data[salesperson.id]['total'] += payment.amount
 
-        # Process Sales Orders for salesperson collection
-        # Get all payments again for sales orders
         payment_ids_sales = self.env['account.payment'].search([
             ('date', '=', self.date),
             ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
         ])
+        processed_payments_sp = set()
 
         for payment in payment_ids_sales:
-            if payment.reconciled_invoice_ids:
-                for invoice in payment.reconciled_invoice_ids:
-                    if invoice.invoice_origin:
-                        sale_order = self.env['sale.order'].search([
-                            ('name', '=', invoice.invoice_origin)
-                        ], limit=1)
-                        
-                        if sale_order:
-                            # Check for salesperson field - adjust field name as per your model
-                            sales_person_id = None
-                            if hasattr(sale_order, 'sales_person_id') and sale_order.sales_person_id:
-                                sales_person_id = sale_order.sales_person_id
-                            elif hasattr(sale_order, 'user_id') and sale_order.user_id:
-                                sales_person_id = sale_order.user_id
-                            if sales_person_id:
-                                if sales_person_id.id not in salesperson_data:
-                                    salesperson_data[sales_person_id.id] = {
-                                        'name': sales_person_id.name,
-                                        'cash': 0.0,
-                                        'card': 0.0,
-                                        'total': 0.0
-                                    }
-                                
-                                # Add payment amount based on method
-                                payment_amount = payment.amount if payment.payment_type == 'inbound' else -payment.amount
-                                if payment.payment_method_line_id.name == 'Cash':
-                                    salesperson_data[sales_person_id.id]['cash'] += payment_amount
-                                else:
-                                    salesperson_data[sales_person_id.id]['card'] += payment_amount
-                                salesperson_data[sales_person_id.id]['total'] += payment_amount
+            if payment.id in processed_payments_sp:
+                continue
+
+            if not payment.reconciled_invoice_ids:
+                continue
+
+            sale_order = None
+            for invoice in payment.reconciled_invoice_ids:
+                if invoice.invoice_origin:
+                    sale_order = self.env['sale.order'].search([
+                        ('name', '=', invoice.invoice_origin)
+                    ], limit=1)
+                    if sale_order:
+                        break  # Stop after finding the first valid sale order
+
+            if not sale_order:
+                continue
+
+            sales_person_id = None
+            if hasattr(sale_order, 'sales_person_id') and sale_order.sales_person_id:
+                sales_person_id = sale_order.sales_person_id
+            elif hasattr(sale_order, 'user_id') and sale_order.user_id:
+                sales_person_id = sale_order.user_id
+
+            if sales_person_id:
+                if sales_person_id.id not in salesperson_data:
+                    salesperson_data[sales_person_id.id] = {
+                        'name': sales_person_id.name,
+                        'cash': 0.0,
+                        'card': 0.0,
+                        'total': 0.0
+                    }
+                payment_amount = payment.amount if payment.payment_type == 'inbound' else -payment.amount
+                if payment.payment_method_line_id and payment.payment_method_line_id.name == 'Cash':
+                    salesperson_data[sales_person_id.id]['cash'] += payment_amount
+                else:
+                    salesperson_data[sales_person_id.id]['card'] += payment_amount
+                salesperson_data[sales_person_id.id]['total'] += payment_amount
+
+            # Mark payment as processed regardless of whether a salesperson was found
+            processed_payments_sp.add(payment.id)
 
         # Write salesperson collection table
         salesperson_headers = ['S.No', 'Salesperson Name', 'Cash Collection', 'Card Collection', 'Total Collection']
@@ -487,18 +496,14 @@ class DailySalesWizard(models.TransientModel):
         for row_data in all_rows:
             for idx, val in enumerate(row_data):
                 text_length = len(str(val)) if val is not None else 0
-                if idx not in col_widths:
-                    col_widths[idx] = text_length
-                else:
-                    col_widths[idx] = max(col_widths[idx], text_length)
+                col_widths[idx] = max(col_widths.get(idx, 0), text_length)
 
         # Set column widths with padding
         for col_idx, width in col_widths.items():
-            sheet.set_column(col_idx + 1, col_idx + 1, width + 2)  # +1 since you start at col 1
-        max_width_b = 20
-        sheet.set_column(1, 1, max_width_b + 2)
-        
-        # Auto-adjust column width for Salesperson Name column (column 2)
+            sheet.set_column(col_idx + 1, col_idx + 1, width + 2)
+
+        sheet.set_column(1, 1, 22)
+
         max_sp_name_length = 20
         for sp_id, sp_data in salesperson_data.items():
             max_sp_name_length = max(max_sp_name_length, len(sp_data['name']))
