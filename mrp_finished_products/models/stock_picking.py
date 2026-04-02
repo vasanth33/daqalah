@@ -148,7 +148,7 @@ class StockPicking(models.Model):
                 if current_company.name == 'FACTORY':
                     raise ValidationError('Person In Factory cannot be validate this Delivery !!!')
             finished_lines = self.env['manufacturing.finished.line'].sudo().search([
-                ('state', '!=', 'delivered')
+                ('state', '!=', 'delivered'),('sale_order_id','=',record.sale_id.name)
             ])
             related_pickings = self.sudo().search([
                     ('origin', '=', record.origin),
@@ -158,6 +158,11 @@ class StockPicking(models.Model):
                 for record in related_pickings:
                     if record.sequence == next_to_process:
                         record.show_in_list = True
+            if not finished_lines:
+                if record.is_store and record.state in ['assigned','done']:
+                    record.sale_id.product_state = 'delivered' 
+                if record.is_factory and record.state in ['assigned','done']:
+                    record.sale_id.product_state = 'in_store' 
             for line in finished_lines:
                 if line.product_id.id in record.move_ids_without_package.mapped('product_id').ids:
                     # state = line.update_state_from_picking(self)
@@ -214,7 +219,7 @@ class StockPicking(models.Model):
                             # else:
                             #     line.state = 'in_store'
                             #     line.sale_order_id.product_state = 'in_store' 
-            if record.is_factory and record.state =='in_transit':
+            if record.is_factory and record.state in ['in_transit','assigned']:
                 new_picking = record.sudo().copy()
                 sale_order_id = self.env['sale.order'].sudo().search([('name','=',record.origin)], limit=1) 
                 cust_location = self.env.ref('stock.stock_location_customers')
