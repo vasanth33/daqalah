@@ -348,7 +348,8 @@ class DailySalesWizard(models.TransientModel):
 
         sheet.write(row+2, 2, 'TOTAL VISA COLLECTION', header_format)
         sheet.write(row+2, 3, card_total, total_format)
-
+        sheet.write(row + 4, 2, 'GRAND TOTAL', header_format)
+        sheet.write(row + 4, 3, cash_total + card_total, total_format)
         row += 6
 
         ######## SALESPERSON COLLECTION #########
