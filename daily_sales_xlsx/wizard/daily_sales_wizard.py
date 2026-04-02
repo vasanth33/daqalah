@@ -156,21 +156,21 @@ class DailySalesWizard(models.TransientModel):
             previous_payment_ids = False
             # Get all payments related to this sale order (any date)
             for invoice in invoice_ids:
-                payment_ids = self.env['account.payment'].sudo().search([
+                payment_ids = self.env['account.payment'].search([
                     ('invoice_ids', 'in', invoice.ids),('date','=',self.date),
                     ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                 ])
                 if not payment_ids:
-                    payment_ids = self.env['account.payment'].sudo().search([
+                    payment_ids = self.env['account.payment'].search([
                         ('invoice_ids', 'in', invoice.ids),('date','=',self.date),
                         ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                     ])
-                previous_payment_ids = self.env['account.payment'].sudo().search([
+                previous_payment_ids = self.env['account.payment'].search([
                     ('invoice_ids', 'in', invoice.ids),('date','<',self.date),
                     ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                 ])
                 if not previous_payment_ids:
-                    previous_payment_ids = self.env['account.payment'].sudo().search([
+                    previous_payment_ids = self.env['account.payment'].search([
                         ('reconciled_invoice_ids', 'in', invoice.ids),('date','<',self.date),
                         ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                     ])                    
@@ -220,7 +220,7 @@ class DailySalesWizard(models.TransientModel):
             ])
             sn += 1
             sale_total += collection_amount
-        payment_ids = self.env['account.payment'].sudo().search([
+        payment_ids = self.env['account.payment'].search([
             ('date', '=', self.date),
             ('state', 'in', ['paid', 'in_process', 'posted', 'reconciled']),
             ('payment_type', 'in', ['inbound', 'outbound'])
@@ -232,7 +232,7 @@ class DailySalesWizard(models.TransientModel):
             sale_order = None
             if payment.reconciled_invoice_ids:
                 if payment.reconciled_invoice_ids[0].invoice_origin:
-                    sale_order = self.env['sale.order'].sudo().search([
+                    sale_order = self.env['sale.order'].search([
                         ('name', '=', payment.reconciled_invoice_ids[0].invoice_origin)
                     ], limit=1)
                     if sale_order:
@@ -298,7 +298,7 @@ class DailySalesWizard(models.TransientModel):
         accpayments = {}
         acc_lines = []
         sn = 1
-        payments_acc = self.env['account.payment'].sudo().search([
+        payments_acc = self.env['account.payment'].search([
             ('date', '=', self.date),
             ('payment_type', '=', 'inbound'),
             ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
