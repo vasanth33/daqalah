@@ -45,8 +45,6 @@ class ProductTemplate(models.Model):
             vals['custom_barcode'] = self._generate_unique_code()
         return super().create(vals)
 
-            
-
     @api.depends('custom_barcode')
     def _compute_barcode_image(self):
         for rec in self:
@@ -66,10 +64,10 @@ class ProductTemplate(models.Model):
                     code = Code128(rec.custom_barcode, writer=ImageWriter())
                     code.write(buffer, options=options)
                     buffer.seek(0)
-                    rec.custom_barcode = base64.b64encode(buffer.read()).decode('utf-8')
+                    rec.custom_barcode_image = base64.b64encode(buffer.read()).decode('utf-8')
                 except Exception as e:
                     _logger.error("Failed to generate barcode for %s: %s", rec.custom_barcode, e)
-                    rec.custom_barcode = False
+                    rec.custom_barcode_image = False
             else:
                 rec.custom_barcode_image = False
 
