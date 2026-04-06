@@ -27,7 +27,7 @@ class MrpProduction(models.Model):
         return self.env.ref('mrp_finished_products.action_report_job_sheet').sudo().report_action(self)
 
     def _generate_unique_barcode(self):
-        existing_barcodes = set(self.env['product.product'].search([]).mapped('barcode'))
+        existing_barcodes = set(self.env['product.product'].search([]).mapped('custom_barcode'))
         while True:
             barcode = ''.join(random.choices(string.digits, k=13))
             if barcode not in existing_barcodes:
@@ -37,7 +37,6 @@ class MrpProduction(models.Model):
     def generate_custom_barcode(self,product_name, customer_name, bill_number,phone, add_random=False):
         """
         Generate a custom barcode in the format: XX-L/CustomerName/BillNumber
-        Example: EM-L/Vasanth R/DBR100
         """
         parts = product_name.split('-')
         if len(parts) > 1:
@@ -128,6 +127,7 @@ class MrpProduction(models.Model):
                     'name': name,
                     'type': 'consu',
                     'barcode': barcode,
+                    'custom_barcode': barcode,
                     'uom_id': 1,
                     'uom_po_id': 1,
                     'tracking': 'none',
@@ -151,10 +151,10 @@ class MrpProduction(models.Model):
                     'quantity': mo.qty_producing,
                 })
                 new_products.append(new_product)
-                if new_product.barcode not in prod_lst:
+                if new_product.custom_barcode not in prod_lst:
                     finished_line_model.create({
                         'name': new_product.name,
-                        'barcode': new_product.barcode,
+                        'barcode': new_product.custom_barcode,
                         'product_id': new_product.id,
                         'mo_id': mo.id,
                         'sale_order_id': sale_order_id.id if sale_order_id else False,
@@ -163,7 +163,7 @@ class MrpProduction(models.Model):
                         'quantity':mo.qty_producing,
                         'tailor_id':mo.tailor_id.id,
                     })
-                    prod_lst.append(new_product.barcode)   
+                    prod_lst.append(new_product.custom_barcode)   
             factory_company = self.env['res.company'].search([('name','=','FACTORY')], limit=1)         
             picking_type = self.env.ref('stock.picking_type_out')        
             transit_picking_type = self.env.ref('stock.picking_type_internal')

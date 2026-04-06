@@ -20,7 +20,7 @@ class ProductProduct(models.Model):
         duplicates_as_str = "\n".join(
             _(
                 "- Barcode \"%(barcode)s\" already assigned to product(s): %(product_list)s",
-                barcode=record['barcode'], product_list=format_list(self.env, [p.display_name for p in self.search([('id', 'in', record['id'])])]),
+                barcode=record['custom_barcode'], product_list=format_list(self.env, [p.display_name for p in self.search([('id', 'in', record['id'])])]),
             )
             for record in products_by_barcode if len(record['id']) > 1
         )

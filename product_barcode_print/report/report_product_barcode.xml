@@ -102,9 +102,9 @@
 					    <span style="margin-left: 3pt;"><t t-esc="'%.2f' % product.list_price"/></span>
 					</div>
                     <div class="barcode-wrap">
-                        <t t-if="product.barcode_image">
+                        <t t-if="product.custom_barcode_image">
                             <img class="barcode-img"
-                                 t-attf-src="data:image/png;base64,{{ product.barcode_image }}"
+                                 t-attf-src="data:image/png;base64,{{ product.custom_barcode_image }}"
                                  alt="barcode"/>
                         </t>
                         <t t-else="">
@@ -113,7 +113,7 @@
                     </div>
 
                     <div class="barcode-number">
-                        <t t-esc="product.barcode"/>
+                        <t t-esc="product.custom_barcode"/>
                     </div>
 
                 </div>
