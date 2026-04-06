@@ -18,9 +18,6 @@ class DailySalesWizard(models.TransientModel):
     file_name = fields.Char('File Name', readonly=True)
 
     def action_generate_excel(self):
-        # Respects all companies the user has toggled ON in the top bar
-        company_ids = self.env.context.get('allowed_company_ids', self.env.company.ids)
-
         buffer = io.BytesIO()
         workbook = xlsxwriter.Workbook(buffer)
         sheet = workbook.add_worksheet('Daily Sales Report')
@@ -28,14 +25,14 @@ class DailySalesWizard(models.TransientModel):
             'bold': True,
             'align': 'center',
             'valign': 'vcenter',
-            'bg_color': '#B4B7D1',
-            'border': 1
+            'bg_color': '#B4B7D1',  # Light grey
+            'border': 1  # Optional: adds border
         })
         yellow_format = workbook.add_format({
             'bold': True,
             'align': 'center',
             'valign': 'vcenter',
-            'bg_color': '#FFFF00',
+            'bg_color': '#FFFF00',  # Yellow
             'border': 1
         })
         title_format = workbook.add_format({
@@ -57,29 +54,25 @@ class DailySalesWizard(models.TransientModel):
         row = 0
         sheet.merge_range(row, 1, row, 7, f'Daily Report for {date_str}', title_format)
         row += 2
-
         ######## POS Section #########
         sheet.merge_range(row, 1, row, 5, 'POS', yellow_format)
         row += 2
-
+        company_ids = self.env.context.get('allowed_company_ids', self.env.company.ids)
+        # Get POS payments for the date
         pos_orders = self.env['pos.order'].search([
             ('date_order', '>=', f'{self.date} 00:00:00'),
             ('date_order', '<=', f'{self.date} 23:59:59'),
             ('state', '!=', 'draft'),
-            ('company_id', 'in', company_ids),
+            ('company_id', 'in', company_ids)
         ])
-
         payments = {}
         pos_line_data = []
         sn = 1
         total_amt = 0
         cash_total = 0.0
         card_total = 0.0
-
         for order in pos_orders:
-            payment_ids = self.env['pos.payment'].search([
-                ('pos_order_id', '=', order.id),
-            ])
+            payment_ids = self.env['pos.payment'].search([('pos_order_id', '=', order.id)])
             for payment in payment_ids:
                 if payment.payment_method_id.name == 'Cash':
                     cash_total += payment.amount
@@ -97,22 +90,20 @@ class DailySalesWizard(models.TransientModel):
                     ])
                     sn += 1
                     total_amt += order.amount_total
-
         for k, v in payments.items():
             sheet.write(row, 1, str(k).capitalize())
             sheet.write(row, 2, v)
             total_amt += v
             row += 1
-
         sheet.write(row, 1, 'TOTAL', header_format)
         sheet.write(row, 2, total_amt, total_format)
         row += 2
-
-        headers = ['S.No', 'Bill No', 'Customer Name', 'Total Sales Amount', 'Total Collection Amount', 'Mode of Payment', 'Balance']
+        # Table header
+        headers = ['S.No', 'Bill No', 'Customer Name','Total Sales Amount', 'Total Collection Amount',  'Mode of Payment', 'Balance']
         for i, h in enumerate(headers):
             sheet.write(row, i + 1, h, header_format)
         row += 1
-
+        # Table data
         pos_total = 0
         adv_total = 0
         for l in pos_line_data:
@@ -121,7 +112,6 @@ class DailySalesWizard(models.TransientModel):
             pos_total += l[3]
             adv_total += l[4]
             row += 1
-
         sheet.write(row, 3, 'TOTAL', header_format)
         sheet.write(row, 4, pos_total, total_format)
         sheet.write(row, 5, pos_total, total_format)
@@ -136,113 +126,110 @@ class DailySalesWizard(models.TransientModel):
         salepayments = {}
         sn = 1
         sale_total = 0
-        processed_sale_orders = set()
-
+        processed_sale_orders = set()  # Track which sale orders we've already processed
         delivery_orders = self.env['stock.picking'].search([
             ('delivered_date', '=', self.date),
             ('delivered_date', '!=', False),
-            ('picking_type_code', '=', 'outgoing'),
+            ('picking_type_code', '=', 'outgoing'),  # Only delivery orders
             ('state', '=', 'done'),
             ('company_id', 'in', company_ids),
+            ('is_store','=',True)
         ])
-
+        
+        # Process delivery orders
         for delivery in delivery_orders:
             sale_order = delivery.sudo().sale_id
-
             if not sale_order:
                 continue
-            if sale_order.company_id.id not in company_ids:
-                continue
-
+        
+            # Mark this sale order as processed
             processed_sale_orders.add(sale_order.id)
-
-            invoice_ids = self.env['account.move'].sudo().search([
+        
+            # Get all invoices for this sale order
+            invoice_ids = self.env['account.move'].search([
                 ('invoice_origin', '=', sale_order.name),
                 ('move_type', '=', 'out_invoice'),
-                ('company_id', 'in', company_ids),
+                ('company_id', 'in', company_ids)
             ])
-
+        
             collection_amount = 0.0
             previous_collection_amount = 0.0
             payment_method = ''
             total_paid = 0.0
             payment_exists = False
-
+            previous_payment_ids = False
+            # Get all payments related to this sale order (any date)
             for invoice in invoice_ids:
-                payment_ids = self.env['account.payment'].sudo().search([
-                    ('reconciled_invoice_ids', 'in', invoice.ids),
-                    ('date', '=', self.date),
-                    ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process']),
-                    ('company_id', 'in', company_ids),
+                payment_ids = self.env['account.payment'].search([
+                    ('invoice_ids', 'in', invoice.ids),('date','=',self.date),('company_id', 'in', company_ids),
+                    ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                 ])
                 if not payment_ids:
-                    payment_ids = self.env['account.payment'].sudo().search([
-                        ('invoice_ids', 'in', invoice.ids),
-                        ('date', '=', self.date),
-                        ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process']),
-                        ('company_id', 'in', company_ids),
+                    payment_ids = self.env['account.payment'].search([
+                        ('invoice_ids', 'in', invoice.ids),('date','=',self.date),
+                        ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                     ])
-
-                previous_payment_ids = self.env['account.payment'].sudo().search([
-                    ('reconciled_invoice_ids', 'in', invoice.ids),
-                    ('date', '<', self.date),
-                    ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process']),
-                    ('company_id', 'in', company_ids),
+                previous_payment_ids = self.env['account.payment'].search([
+                    ('invoice_ids', 'in', invoice.ids),('date','<',self.date),('company_id', 'in', company_ids),
+                    ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
                 ])
                 if not previous_payment_ids:
-                    previous_payment_ids = self.env['account.payment'].sudo().search([
-                        ('invoice_ids', 'in', invoice.ids),
-                        ('date', '<', self.date),
-                        ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process']),
-                        ('company_id', 'in', company_ids),
-                    ])
-
+                    previous_payment_ids = self.env['account.payment'].search([
+                        ('reconciled_invoice_ids', 'in', invoice.ids),('date','<',self.date),('company_id', 'in', company_ids),
+                        ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
+                    ])                    
+                
                 for payment in payment_ids:
-                    payment_exists = True
+                    payment_exists = True  # Payment found for this sale order
                     payment_amount = payment.amount if payment.payment_type == 'inbound' else -payment.amount
                     total_paid += payment_amount
+                    
+                    # Accumulate all payment amounts as collection
                     collection_amount += payment_amount
+                    
+                    # Get payment method (preferably from the latest/first payment)
                     if payment.payment_method_line_id and not payment_method:
                         payment_method = payment.payment_method_line_id.name
 
                 for payment in previous_payment_ids:
                     previous_payment_amount = payment.amount if payment.payment_type == 'inbound' else -payment.amount
                     previous_collection_amount += previous_payment_amount
-
+        
+            # If no payment exists, set collection_amount to 0
             if not payment_exists:
                 collection_amount = 0.0
-
+        
+            # Update cash/card totals based on collection
             if collection_amount > 0:
                 if payment_method == 'Cash':
                     cash_total += collection_amount
                 else:
                     card_total += collection_amount
-
+        
+            # Calculate balance amount
             if collection_amount > 0:
-                balance_amount = sale_order.amount_total - total_paid - previous_collection_amount
+                # balance_amount = sale_order.amount_total - total_paid - previous_collection_amount
+                balance_amount = sale_order.amount_total - total_paid
             else:
-                balance_amount = 0
-
+                balance_amount = 0     
+        
+            # Add to sales lines
             sales_lines.append([
                 sn,
                 sale_order.name,
                 sale_order.partner_id.name or '',
                 sale_order.amount_total,
-                collection_amount,
+                collection_amount,  # Total collection amount if payment exists, else 0
                 payment_method,
                 balance_amount
             ])
             sn += 1
             sale_total += collection_amount
-
-        # Payments not yet caught via delivery loop
-        payment_ids = self.env['account.payment'].sudo().search([
-            ('date', '=', self.date),
+        payment_ids = self.env['account.payment'].search([
+            ('date', '=', self.date),('company_id', 'in', company_ids),
             ('state', 'in', ['paid', 'in_process', 'posted', 'reconciled']),
-            ('payment_type', 'in', ['inbound', 'outbound']),
-            ('company_id', 'in', company_ids),
+            ('payment_type', 'in', ['inbound', 'outbound'])
         ])
-
         for payment in payment_ids:
             if payment.journal_id.name == 'Customer Advance':
                 continue
@@ -250,9 +237,8 @@ class DailySalesWizard(models.TransientModel):
             sale_order = None
             if payment.reconciled_invoice_ids:
                 if payment.reconciled_invoice_ids[0].invoice_origin:
-                    sale_order = self.env['sale.order'].sudo().search([
-                        ('name', '=', payment.reconciled_invoice_ids[0].invoice_origin),
-                        ('company_id', 'in', company_ids),
+                    sale_order = self.env['sale.order'].search([
+                        ('name', '=', payment.reconciled_invoice_ids[0].invoice_origin)
                     ], limit=1)
                     if sale_order:
                         if sale_order.id in processed_sale_orders:
@@ -261,17 +247,14 @@ class DailySalesWizard(models.TransientModel):
                         processed_sale_orders.add(sale_order.id)
             if not sale_order:
                 continue
-
             payment_amount = payment.amount if payment.payment_type == 'inbound' else -payment.amount
-            if payment.payment_method_line_id and payment.payment_method_line_id.name == 'Cash':
+            if payment.payment_method_line_id.name == 'Cash':
                 cash_total += payment_amount
             else:
                 card_total += payment_amount
-
             balance_amount = 0.0
             for inv in payment.reconciled_invoice_ids:
                 balance_amount += inv.amount_residual
-
             sales_lines.append([
                 sn,
                 sale_order.name if sale_order else payment.name,
@@ -283,20 +266,18 @@ class DailySalesWizard(models.TransientModel):
             ])
             sn += 1
             sale_total += payment_amount
-
+        
+        # Payment summary by mode
         for k, v in salepayments.items():
             sheet.write(row, 1, str(k).capitalize())
             sheet.write(row, 2, v)
             row += 1
-
         sheet.write(row, 1, 'TOTAL', header_format)
         sheet.write(row, 2, sale_total, total_format)
         row += 2
-
         for i, h in enumerate(headers):
             sheet.write(row, i + 1, h, header_format)
         row += 1
-
         sale_total_full, sale_adv, sale_bal = 0, 0, 0
         for l in sales_lines:
             for i, val in enumerate(l):
@@ -305,13 +286,12 @@ class DailySalesWizard(models.TransientModel):
             sale_adv += l[4]
             sale_bal += l[6]
             row += 1
-
         sheet.write(row, 3, 'TOTAL', header_format)
         sheet.write(row, 4, sale_total_full, total_format)
         sheet.write(row, 5, sale_adv, total_format)
         sheet.write(row, 7, sale_bal, total_format)
         row += 3
-
+        
         grand_sale_total = sale_total_full + pos_total
         sheet.write(row, 3, 'GRAND SALES', header_format)
         sheet.write(row, 4, grand_sale_total, total_format)
@@ -320,19 +300,17 @@ class DailySalesWizard(models.TransientModel):
         ######## ACCOUNT PAYMENTS #######
         sheet.merge_range(row, 1, row, 5, 'ADVANCE PAYMENTS', yellow_format)
         row += 2
-
         accpayments = {}
         acc_lines = []
         sn = 1
-
-        payments_acc = self.env['account.payment'].sudo().search([
+        payments_acc = self.env['account.payment'].search([
             ('date', '=', self.date),
             ('payment_type', '=', 'inbound'),
-            ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process']),
             ('company_id', 'in', company_ids),
+            ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
         ])
         acc_total = 0
-
+        
         for p in payments_acc:
             if p.amount > 0:
                 if p.journal_id.name == 'Customer Advance':
@@ -347,27 +325,22 @@ class DailySalesWizard(models.TransientModel):
                     ])
                     acc_total += p.amount
                     sn += 1
-
         for k, v in accpayments.items():
             sheet.write(row, 1, str(k).capitalize())
             sheet.write(row, 2, v)
             row += 1
         row += 2
-
         sheet.write(row, 1, 'TOTAL', header_format)
         sheet.write(row, 2, acc_total, total_format)
         row += 2
-
         acc_headers = ['S.No', 'Bill No', 'Customer Name', 'Total Amount', 'Mode of Payment']
         for i, h in enumerate(acc_headers):
             sheet.write(row, i + 1, h, header_format)
         row += 1
-
         for l in acc_lines:
             for i, val in enumerate(l):
                 sheet.write(row, i + 1, val)
             row += 1
-
         sheet.write(row, 3, 'TOTAL', header_format)
         sheet.write(row, 4, acc_total, total_format)
         row += 3
@@ -376,9 +349,11 @@ class DailySalesWizard(models.TransientModel):
         sheet.write(row + 1, 2, 'TOTAL CASH COLLECTION', header_format)
         sheet.write(row + 1, 3, cash_total, total_format)
 
-        sheet.write(row + 2, 2, 'TOTAL VISA COLLECTION', header_format)
-        sheet.write(row + 2, 3, card_total, total_format)
+        sheet.write(row+1, 2, 'TOTAL CASH COLLECTION', header_format)
+        sheet.write(row+1, 3, cash_total, total_format)
 
+        sheet.write(row+2, 2, 'TOTAL VISA COLLECTION', header_format)
+        sheet.write(row+2, 3, card_total, total_format)
         sheet.write(row + 4, 2, 'GRAND TOTAL', header_format)
         sheet.write(row + 4, 3, cash_total + card_total, total_format)
         row += 6
@@ -387,15 +362,18 @@ class DailySalesWizard(models.TransientModel):
         sheet.merge_range(row, 1, row, 5, 'SALESPERSON COLLECTION', yellow_format)
         row += 2
 
+        # Dictionary to store salesperson collections
         salesperson_data = {}
 
+        # Process POS Orders for salesperson collection
         for order in pos_orders:
+            # Check for salesperson field - adjust field name as per your model
             salesperson = None
             if hasattr(order, 'salesperson_id') and order.salesperson_id:
                 salesperson = order.salesperson_id
             elif hasattr(order, 'user_id') and order.user_id:
                 salesperson = order.user_id
-
+            
             if salesperson:
                 if salesperson.id not in salesperson_data:
                     salesperson_data[salesperson.id] = {
@@ -404,40 +382,39 @@ class DailySalesWizard(models.TransientModel):
                         'card': 0.0,
                         'total': 0.0
                     }
-
-                payment_ids_pos = self.env['pos.payment'].search([
-                    ('pos_order_id', '=', order.id),
-                ])
+                
+                # Get payments for this order
+                payment_ids_pos = self.env['pos.payment'].search([('pos_order_id', '=', order.id)])
                 for payment in payment_ids_pos:
-                    if len(order.lines.mapped('sale_order_origin_id')) == 0:
+                    if len(order.lines.mapped('sale_order_origin_id')) == 0:  # Only non-SO linked orders
                         if payment.payment_method_id.name == 'Cash':
                             salesperson_data[salesperson.id]['cash'] += payment.amount
                         else:
                             salesperson_data[salesperson.id]['card'] += payment.amount
                         salesperson_data[salesperson.id]['total'] += payment.amount
 
-        payment_ids_sales = self.env['account.payment'].sudo().search([
+        payment_ids_sales = self.env['account.payment'].search([
             ('date', '=', self.date),
-            ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process']),
             ('company_id', 'in', company_ids),
+            ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
         ])
         processed_payments_sp = set()
 
         for payment in payment_ids_sales:
             if payment.id in processed_payments_sp:
                 continue
+
             if not payment.reconciled_invoice_ids:
                 continue
 
             sale_order = None
             for invoice in payment.reconciled_invoice_ids:
                 if invoice.invoice_origin:
-                    sale_order = self.env['sale.order'].sudo().search([
-                        ('name', '=', invoice.invoice_origin),
-                        ('company_id', 'in', company_ids),
+                    sale_order = self.env['sale.order'].search([
+                        ('name', '=', invoice.invoice_origin)
                     ], limit=1)
                     if sale_order:
-                        break
+                        break  # Stop after finding the first valid sale order
 
             if not sale_order:
                 continue
@@ -463,55 +440,73 @@ class DailySalesWizard(models.TransientModel):
                     salesperson_data[sales_person_id.id]['card'] += payment_amount
                 salesperson_data[sales_person_id.id]['total'] += payment_amount
 
+            # Mark payment as processed regardless of whether a salesperson was found
             processed_payments_sp.add(payment.id)
 
+        # Write salesperson collection table
         salesperson_headers = ['S.No', 'Salesperson Name', 'Cash Collection', 'Card Collection', 'Total Collection']
         for i, h in enumerate(salesperson_headers):
             sheet.write(row, i + 1, h, header_format)
         row += 1
 
+        # Write data
         sn = 1
         total_sp_cash = 0.0
         total_sp_card = 0.0
         total_sp_total = 0.0
+        
         salesperson_rows = []
-
         for sp_id, sp_data in salesperson_data.items():
             sheet.write(row, 1, sn)
             sheet.write(row, 2, sp_data['name'])
             sheet.write(row, 3, sp_data['cash'])
             sheet.write(row, 4, sp_data['card'])
             sheet.write(row, 5, sp_data['total'])
+            
             salesperson_rows.append([sn, sp_data['name'], sp_data['cash'], sp_data['card'], sp_data['total']])
+            
             total_sp_cash += sp_data['cash']
             total_sp_card += sp_data['card']
             total_sp_total += sp_data['total']
+            
             sn += 1
             row += 1
 
+        # Write totals
         sheet.write(row, 2, 'TOTAL', header_format)
         sheet.write(row, 3, total_sp_cash, total_format)
         sheet.write(row, 4, total_sp_card, total_format)
         sheet.write(row, 5, total_sp_total, total_format)
+
         row += 2
 
         # Calculate column widths
         all_rows = []
+
+        # Add headers for POS section
         all_rows.append(headers)
         all_rows.extend(pos_line_data)
+
+        # Add headers and data for SALES section
         all_rows.append(headers)
         all_rows.extend(sales_lines)
+
+        # Add headers and data for ACCOUNT PAYMENTS section
         all_rows.append(acc_headers)
         all_rows.extend(acc_lines)
+
+        # Add headers and data for SALESPERSON COLLECTION section
         all_rows.append(salesperson_headers)
         all_rows.extend(salesperson_rows)
 
+        # Compute max width for each column
         col_widths = {}
         for row_data in all_rows:
             for idx, val in enumerate(row_data):
                 text_length = len(str(val)) if val is not None else 0
                 col_widths[idx] = max(col_widths.get(idx, 0), text_length)
 
+        # Set column widths with padding
         for col_idx, width in col_widths.items():
             sheet.set_column(col_idx + 1, col_idx + 1, width + 2)
 
@@ -521,11 +516,12 @@ class DailySalesWizard(models.TransientModel):
         for sp_id, sp_data in salesperson_data.items():
             max_sp_name_length = max(max_sp_name_length, len(sp_data['name']))
         sheet.set_column(2, 2, max_sp_name_length + 2)
-
+        
         workbook.close()
         buffer.seek(0)
         file_data = base64.b64encode(buffer.read())
-        self.write({'file_data': file_data, 'file_name': f'Daily-Sales-Report-{date_str}.xlsx'})
+        self.file_data = file_data
+        self.file_name = f'Daily-Sales-Report-{date_str}.xlsx'
         return {
             'type': 'ir.actions.act_url',
             'url': f'/web/content/{self._name}/{self.id}/file_data/{self.file_name}?download=true',

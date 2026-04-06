@@ -127,7 +127,7 @@ class StockPicking(models.Model):
             if record.state =='done' and existing_delivery:
                 continue 
             if record.sale_id and record.state != 'in_transit':
-                sale_order = record.sale_id
+                sale_order = record.sudo().sale_id
                 # Check if the sale order amount is fully paid
                 # if sale_order.invoice_status != 'invoiced' or sale_order.amount_total > sale_order.amount_paid:
                 if sale_order.balance > 0:
@@ -148,7 +148,7 @@ class StockPicking(models.Model):
                 if current_company.name == 'FACTORY':
                     raise ValidationError('Person In Factory cannot be validate this Delivery !!!')
             finished_lines = self.env['manufacturing.finished.line'].sudo().search([
-                ('state', '!=', 'delivered'),('sale_order_id','=',record.sale_id.name)
+                ('state', '!=', 'delivered'),('sale_order_id','=',record.sudo().sale_id.name)
             ])
             related_pickings = self.sudo().search([
                     ('origin', '=', record.origin),
@@ -160,15 +160,19 @@ class StockPicking(models.Model):
                         record.show_in_list = True
             if not finished_lines:
                 if record.is_store and record.state in ['assigned','done']:
-                    record.sale_id.product_state = 'delivered' 
+                    record.sudo().sale_id.product_state = 'delivered' 
                 if record.is_factory and record.state in ['assigned','done']:
-                    record.sale_id.product_state = 'in_store' 
+                    record.sudo().sale_id.product_state = 'in_store' 
+            mo = self.env['mrp.production'].search([('sale_id','=',record.sudo().sale_id.id)], limit=1)
             for line in finished_lines:
                 if line.product_id.id in record.move_ids_without_package.mapped('product_id').ids:
                     # state = line.update_state_from_picking(self)
                     for picking in self:
                         if picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'internal':
                             line.state = 'in_store'
+                            if mo:
+                                mo.state = 'done'
+                                mo.write({'state':'done'})        
                             # line.product_id.available_in_pos = True
                             # line.product_id.product_tmpl_id.available_in_pos = True
                             # line.product_id.write({'available_in_pos':True})
@@ -176,6 +180,9 @@ class StockPicking(models.Model):
                             line.sale_order_id.product_state = 'in_store' 
                         elif picking.location_dest_id.usage == 'internal' and picking.location_id.usage == 'transit':
                             line.state = 'in_store'
+                            if mo:
+                                mo.state = 'done'
+                                mo.write({'state':'done'})        
                             # line.product_id.available_in_pos = True
                             # line.product_id.product_tmpl_id.available_in_pos = True
                             # line.product_id.write({'available_in_pos':True})
@@ -207,6 +214,7 @@ class StockPicking(models.Model):
                             else:
                                 line.state = 'in_store'
                                 line.sale_order_id.product_state = 'in_store' 
+                                
                         elif picking.location_id.usage == 'production' and picking.location_dest_id.usage == 'transit':
                             # if picking.company_id.name =='ABU DHABI':
                             line.state = 'in_transit'
@@ -234,7 +242,7 @@ class StockPicking(models.Model):
                 new_picking.location_dest_id = cust_location.id
                 new_picking.location_id = location.id
                 new_picking.company_id = sale_order_id.company_id.id if sale_order_id else record.company_id.id
-                new_picking.sale_id = sale_order_id if sale_order_id else False 
+                new_picking.sudo().sale_id = sale_order_id if sale_order_id else False 
                 new_picking.is_factory = False
                 new_picking.is_store = True
                 new_picking.show_in_list = True

@@ -15,13 +15,13 @@
                     title="Print barcode label (3.8cm x 2.5cm)"
                 />
             </xpath>
-            <xpath expr="//field[@name='barcode']" position="replace">
+<!--            <xpath expr="//field[@name='barcode']" position="replace">
                 <field name="custom_barcode"
                        string="Barcode"
                        placeholder="e.g. 1234567890128"
                 />
             </xpath>
-        </field>
+-->        </field>
     </record>
 
     <record id="product_template_list_view_print_labels" model="ir.ui.view">

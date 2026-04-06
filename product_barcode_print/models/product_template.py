@@ -6,6 +6,7 @@ import io
 import logging
 from barcode import Code128
 from barcode.writer import ImageWriter
+import random
 
 _logger = logging.getLogger(__name__)
 
@@ -13,23 +14,30 @@ _logger = logging.getLogger(__name__)
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
-    custom_barcode = fields.Char(
-        string='Barcode',
-        copy=False,
-        index=True,
-        help='Enter the product barcode (EAN, UPC, Code128, etc.)',
-    )
+    # custom_barcode = fields.Char(
+    #     string='Barcode',
+    #     copy=False,
+    #     index=True,
+    #     help='Enter the product barcode (EAN, UPC, Code128, etc.)',
+    # )
 
-    custom_barcode_image = fields.Char(
+    barcode_image = fields.Char(
         string='Barcode Image Base64',
         compute='_compute_barcode_image',
         store=False,
     )
 
-    @api.depends('custom_barcode')
+    @api.model
+    def create(self, vals):
+        if not vals.get('barcode'):
+            vals['barcode'] = str(random.randint(10000000, 99999999))
+        return super(ProductTemplate, self).create(vals)
+        
+
+    @api.depends('barcode')
     def _compute_barcode_image(self):
         for rec in self:
-            if rec.custom_barcode:
+            if rec.barcode:
                 try:
                     buffer = io.BytesIO()
                     options = {
@@ -42,19 +50,19 @@ class ProductTemplate(models.Model):
                         'foreground': 'black',
                         'write_text': False,
                     }
-                    code = Code128(rec.custom_barcode, writer=ImageWriter())
+                    code = Code128(rec.barcode, writer=ImageWriter())
                     code.write(buffer, options=options)
                     buffer.seek(0)
-                    rec.custom_barcode_image = base64.b64encode(buffer.read()).decode('utf-8')
+                    rec.barcode = base64.b64encode(buffer.read()).decode('utf-8')
                 except Exception as e:
-                    _logger.error("Failed to generate barcode for %s: %s", rec.custom_barcode, e)
-                    rec.custom_barcode_image = False
+                    _logger.error("Failed to generate barcode for %s: %s", rec.barcode, e)
+                    rec.barcode = False
             else:
-                rec.custom_barcode_image = False
+                rec.barcode_image = False
 
     def action_print_barcode(self):
         """Print barcode for a single product (form view smart button)."""
-        if not self.custom_barcode:
+        if not self.barcode:
             raise ValidationError(
                 'Please set a Barcode on this product before printing.'
             )
@@ -64,7 +72,7 @@ class ProductTemplate(models.Model):
 
     def action_print_barcode_multi(self):
         """Print barcodes for multiple selected products (list view action)."""
-        records_with_barcode = self.filtered(lambda r: r.custom_barcode)
+        records_with_barcode = self.filtered(lambda r: r.barcode)
         if not records_with_barcode:
             raise ValidationError(
                 'None of the selected products have a Barcode set. '
