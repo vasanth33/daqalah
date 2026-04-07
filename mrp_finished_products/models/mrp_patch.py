@@ -65,6 +65,7 @@ class MrpProduction(models.Model):
         product_model = self.env['product.product']
         stock_picking = self.env['stock.picking']
         stock_move = self.env['stock.move']
+        company_id = False
         for mo in self:
             # Remove existing draft delivery orders
             source = mo.origin 
@@ -175,6 +176,8 @@ class MrpProduction(models.Model):
             mo_internal_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',mo.company_id.id),('code','=','internal')],limit=1)
             factory_internal_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',factory_company.id),('code','=','internal')],limit=1)
             # if branch_code == 'ABU': 
+            if not company_id:
+                company_id = self.env.company
             if company_id.name == 'ABU DHABI': 
                 location_id = abu_stock_location
             else:
