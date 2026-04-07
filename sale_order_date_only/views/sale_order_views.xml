@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Fix form view: replace datetime widget with date widget -->
+    <record id="view_order_form_date_fix" model="ir.ui.view">
+        <field name="name">sale.order.form.date.fix</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date_order']" position="attributes">
+                <attribute name="widget">date</attribute>
+            </xpath>
+        </field>
+    </record>
+    <!-- Fix list view if date_order appears there -->
+<!--    <record id="view_order_tree_date_fix" model="ir.ui.view">
+        <field name="name">sale.order.tree.date.fix</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree_with_onboarding"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date_order']" position="attributes">
+                <attribute name="widget">date</attribute>
+            </xpath>
+        </field>
+    </record>-->
+</odoo>

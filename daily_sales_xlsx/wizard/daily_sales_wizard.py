@@ -228,7 +228,7 @@ class DailySalesWizard(models.TransientModel):
         payment_ids = self.env['account.payment'].search([
             ('date', '=', self.date),('company_id', 'in', company_ids),
             ('state', 'in', ['paid', 'in_process', 'posted', 'reconciled']),
-            ('payment_type', 'in', ['inbound', 'outbound'])
+            ('payment_type', 'in', ['inbound', 'outbound']),('is_reconciled','=',True)
         ])
         for payment in payment_ids:
             if payment.journal_id.name == 'Customer Advance':
@@ -307,6 +307,7 @@ class DailySalesWizard(models.TransientModel):
             ('date', '=', self.date),
             ('payment_type', '=', 'inbound'),
             ('company_id', 'in', company_ids),
+            ('is_reconciled','=',True),
             ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
         ])
         acc_total = 0
@@ -395,7 +396,7 @@ class DailySalesWizard(models.TransientModel):
 
         payment_ids_sales = self.env['account.payment'].search([
             ('date', '=', self.date),
-            ('company_id', 'in', company_ids),
+            ('company_id', 'in', company_ids),('is_reconciled','=',True),
             ('state', 'in', ['posted', 'reconciled', 'paid', 'in_process'])
         ])
         processed_payments_sp = set()
