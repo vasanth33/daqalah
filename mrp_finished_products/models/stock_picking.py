@@ -235,9 +235,11 @@ class StockPicking(models.Model):
                 
                 if sale_order_id.company_id.name == 'ABU DHABI':   
                     location = self.env['stock.location'].sudo().search([('usage','=','internal'),('barcode','=','ABUSTOCK')],limit=1)
-                if sale_order_id.company_id.name == 'AL AIN':   
+                elif sale_order_id.company_id.name == 'AL AIN':   
                     delivery_picking_type = self.env['stock.picking.type'].sudo().search([('company_id','=',sale_order_id.company_id.id),('code','=','outgoing'),('sequence_code','=','OUT')],limit=1)  
                     location = self.env['stock.location'].sudo().search([('usage','=','internal'),('barcode','=','ALAINSTOCK')],limit=1)
+                else:
+                    location = record.location_id                  
                 new_picking.picking_type_id = delivery_picking_type
                 new_picking.location_dest_id = cust_location.id
                 new_picking.location_id = location.id
