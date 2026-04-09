@@ -6,9 +6,11 @@
             <main>
                 <h2 style="text-align:center;">Delivery Note</h2>
                 <br/>
-                <p><strong>Delivery Date:</strong> <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d')"/></p>
-                <br/>
-                <br/>
+                <p>
+                    <strong>Delivery Date:</strong>
+                    <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d')"/>
+                </p>
+                <br/><br/>
                 <table class="table table-sm table-bordered" style="width:100%; border-collapse: collapse;">
                     <thead>
                         <tr>
@@ -20,12 +22,22 @@
                     </thead>
                     <tbody>
                         <t t-foreach="docs" t-as="o">
-                            <t t-foreach="o.sale_id.order_line" t-as="line">
+                            <!-- sudo the sale order to bypass multi-company restriction -->
+                            <t t-set="sale" t-value="o.sale_id.sudo()"/>
+                            <t t-foreach="sale.order_line" t-as="line">
                                 <tr>
-                                    <td style="border:1px solid black;text-align:center;" t-esc="line.order_id.bill_number_full"/>
-                                    <td style="border:1px solid black;text-align:center;" t-esc="line.order_id.fcl_date"/>
-                                    <td style="border:1px solid black;text-align:center;" t-esc="line.product_id.display_name"/>
-                                    <td style="border:1px solid black;text-align:center;" t-esc="line.product_uom_qty"/>
+                                    <td style="border:1px solid black;text-align:center;">
+                                        <span t-esc="sale.bill_number_full"/>
+                                    </td>
+                                    <td style="border:1px solid black;text-align:center;">
+                                        <span t-esc="sale.fcl_date"/>
+                                    </td>
+                                    <td style="border:1px solid black;text-align:center;">
+                                        <span t-esc="line.product_id.display_name"/>
+                                    </td>
+                                    <td style="border:1px solid black;text-align:center;">
+                                        <span t-esc="line.product_uom_qty"/>
+                                    </td>
                                 </tr>
                             </t>
                         </t>
@@ -34,13 +46,16 @@
                 <br/><br/><br/><br/>
                 <div class="row">
                     <div class="col-4">
-                        <strong>Driver:</strong> <span t-field="docs[0].driver_id.name"/>
+                        <strong>Driver:</strong>
+                        <span t-esc="docs[0].driver_id.name"/>
                     </div>
                     <div class="col-4">
-                        <strong>Checked By (Factory):</strong> <span t-field="docs[0].mrp_checked_by.name"/>
+                        <strong>Checked By (Factory):</strong>
+                        <span t-esc="docs[0].mrp_checked_by.name"/>
                     </div>
                     <div class="col-4">
-                        <strong>Received By:</strong> <span t-field="docs[0].received_by"/>
+                        <strong>Received By:</strong>
+                        <span t-esc="docs[0].received_by"/>
                     </div>
                 </div>
             </main>
