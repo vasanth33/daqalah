@@ -1,7 +1,7 @@
 {
     'name': 'MRP Finished Product Tracker',
     'version': '18.0',
-    'depends': ['mrp', 'sale', 'stock','point_of_sale','sale_stock'],
+    'depends': ['mrp', 'sale', 'stock','point_of_sale','sale_stock','sale_mrp'],
     'category': 'Manufacturing',
     'author': 'Vasanth',
     'data': [
