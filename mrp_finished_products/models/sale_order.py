@@ -27,7 +27,8 @@ class SaleOrder(models.Model):
         ('ready_to_dispatch', 'Ready To Dispatch'),
         ('in_transit', 'In Transit'),
         ('in_store', 'In Store'),
-        ('delivered', 'Delivered')
+        ('delivered', 'Delivered'),
+        ('cancelled', 'Cancelled')
     ], string="State")
     phone = fields.Char(related='partner_id.phone')
     expected_qty = fields.Integer()
@@ -100,6 +101,7 @@ class SaleOrder(models.Model):
         for order in self:
             if order.state in ('sale', 'in_approval') and not self.env.user.has_group('mrp_finished_products.group_sale_approver'):
                 raise UserError(_("Only approvers can cancel confirmed or approval-pending Sale Orders."))
+            order.write({'product_state','cancelled'})
         return super(SaleOrder, self).action_cancel()
 
 
