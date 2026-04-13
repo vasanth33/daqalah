@@ -33,6 +33,7 @@ class ProductProduct(models.Model):
 
 
     def write(self, vals):
+        result = super(ProductProduct, self).write(vals)
         if 'company_id' in vals and vals['company_id']:
             products_changing_company = self.filtered(lambda product: product.company_id.id != vals['company_id'])
             if products_changing_company:
@@ -75,4 +76,4 @@ class ProductProduct(models.Model):
             #     raise UserError(_("You can not change the inventory tracking of a product that is currently reserved on a stock move. If you need to change the inventory tracking, you should first unreserve the stock move."))
         # if 'is_storable' in vals and not vals['is_storable'] and any(p.is_storable and not float_is_zero(p.qty_available, precision_rounding=p.uom_id.rounding) for p in self):
         #     raise UserError(_("Available quantity should be set to zero before changing inventory tracking"))
-        return True
+        return result

@@ -7,17 +7,21 @@ from odoo.tools import float_compare, float_round, float_is_zero, format_datetim
 class MrpProduction(models.Model):
     _inherit = 'mrp.production'
     
-    state = fields.Selection([
-        ('draft', 'Draft'),
-        ('confirmed', 'Confirmed'),
-        ('progress', 'In-Progress'),
-        ('cutting', 'Cutting'),
-        ('tailoring', 'Tailoring'),
-        ('in_transit', 'In-Transit'),
-        ('ready', 'Ready'),
-        ('done', 'Done'),
-        ('cancel', 'Cancelled')
-    ], string='State', default='draft', required=True, copy=False, tracking=True)
+
+    state = fields.Selection(
+        selection_add=[
+            ('cutting', 'Cutting'),
+            ('tailoring', 'Tailoring'),
+            ('in_transit', 'In-Transit'),
+            ('ready', 'Ready'),
+        ],
+        ondelete={
+            'cutting': 'set default',
+            'tailoring': 'set default',
+            'in_transit': 'set default',
+            'ready': 'set default',
+        }, default='draft', required=True, copy=False, tracking=True
+    )
 
     def action_open_tailoring_wizard(self):
         """Open the tailoring wizard"""

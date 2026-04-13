@@ -78,7 +78,7 @@
                         }
                         .barcode-img {
                             width: 36mm;
-                            height: 12mm;
+                            height: 16.5mm;
                             display: block;
                             margin: 0 auto;
                         }

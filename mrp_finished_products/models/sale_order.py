@@ -217,25 +217,24 @@ class SaleOrder(models.Model):
                 continue
 
             # Cancel draft DOs that contain ONLY MTO products
-            for picking in order.picking_ids.filtered(
-                lambda p: p.state in ('draft','assigned') and p.picking_type_code == 'outgoing'
-            ):
-                mto_moves = picking.move_ids.filtered(
-                    lambda m: m.product_id.id in mto_product_ids
-                )
-                non_mto_moves = picking.move_ids.filtered(
-                    lambda m: m.product_id.id not in mto_product_ids
-                )
-
-                if mto_moves and not non_mto_moves:
-                    # All moves are MTO — cancel entire picking
-                    picking.action_cancel()
-                    picking.unlink()
-
-                elif mto_moves and non_mto_moves:
-                    # Mixed picking — cancel only MTO moves
-                    mto_moves.write({'state': 'cancel'})
-                    mto_moves.unlink()
+            for picking in order.picking_ids:
+                if picking.state not in  ('done','cancel') and picking.picking_type_code == 'outgoing':
+                    mto_moves = picking.move_ids.filtered(
+                        lambda m: m.product_id.id in mto_product_ids
+                    )
+                    non_mto_moves = picking.move_ids.filtered(
+                        lambda m: m.product_id.id not in mto_product_ids
+                    )
+    
+                    if mto_moves and not non_mto_moves:
+                        # All moves are MTO — cancel entire picking
+                        picking.action_cancel()
+                        picking.unlink()
+    
+                    elif mto_moves and non_mto_moves:
+                        # Mixed picking — cancel only MTO moves
+                        mto_moves.write({'state': 'cancel'})
+                        mto_moves.unlink()
                                
         return res
 
