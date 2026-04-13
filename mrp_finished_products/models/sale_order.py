@@ -196,6 +196,7 @@ class SaleOrder(models.Model):
 
     def action_confirm(self):
         for order in self:
+            res = super(SaleOrder, self).action_confirm()
             mto_route = self.env.ref('stock.route_warehouse0_mto', raise_if_not_found=False)
             mto_lines = order.order_line.filtered(
                 lambda l: mto_route in l.product_id.route_ids
@@ -206,7 +207,37 @@ class SaleOrder(models.Model):
                 )
             order.expected_qty = mto_lines.product_uom_qty    
             order.product_state = 'progress'    
-        return super(SaleOrder, self).action_confirm()
+            mto_product_ids = order.order_line.filtered(
+                lambda l: l.product_id.route_ids.filtered(
+                    lambda r: r.name in ('Make To Order', 'Replenish on Order (MTO)')
+                )
+            ).mapped('product_id.id')
+
+            if not mto_product_ids:
+                continue
+
+            # Cancel draft DOs that contain ONLY MTO products
+            for picking in order.picking_ids.filtered(
+                lambda p: p.state in ('draft','assigned') and p.picking_type_code == 'outgoing'
+            ):
+                mto_moves = picking.move_ids.filtered(
+                    lambda m: m.product_id.id in mto_product_ids
+                )
+                non_mto_moves = picking.move_ids.filtered(
+                    lambda m: m.product_id.id not in mto_product_ids
+                )
+
+                if mto_moves and not non_mto_moves:
+                    # All moves are MTO — cancel entire picking
+                    picking.action_cancel()
+                    picking.unlink()
+
+                elif mto_moves and non_mto_moves:
+                    # Mixed picking — cancel only MTO moves
+                    mto_moves.write({'state': 'cancel'})
+                    mto_moves.unlink()
+                               
+        return res
 
 
 

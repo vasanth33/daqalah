@@ -18,6 +18,7 @@
     <field name="arch" type="xml">
 	    <xpath expr="//field[@name='company_id']" position="after">
 	    	<field name="sale_id" />
+	    	<field name="is_direct" invisible="1" />
 	    </xpath>
 	    <xpath expr="//button[@name='button_mark_done']" position="after">
 	    <button name="action_print_job_sheet" 

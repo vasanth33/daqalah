@@ -16,6 +16,7 @@ class MrpProduction(models.Model):
     )
     sale_id = fields.Many2one('sale.order')
     tailor_id = fields.Many2one('hr.employee', string='Tailor', domain="[('is_tailor','=',True)]")
+    is_direct = fields.Boolean(copy=False,default=True)
 
     
 
@@ -240,9 +241,12 @@ class MrpProduction(models.Model):
                     }) for p in new_products]
                 })
                 delivery.write({'state':'in_transit','company_id':factory_company.id}) 
-            res = super().button_mark_done()    
-            mo.write({'state':'in_transit'})
-            mo.sale_id.sudo().write({'product_state':'in_transit'}) 
+            res = super().button_mark_done()  
+            if mo.is_direct:
+                mo.write({'state':'done'})
+            else:
+                mo.write({'state':'in_transit'})
+                mo.sale_id.sudo().write({'product_state':'in_transit'}) 
             # for move in mo.move_raw_ids:
             #     move.quantity = move.product_uom_qty                        
         return res
@@ -252,8 +256,15 @@ class MrpProduction(models.Model):
         if production.origin:
             sale_order_line = self.env['sale.order.line'].search([('order_id.name', '=', production.origin)], limit=1)
             mto_route = self.env.ref('stock.route_warehouse0_mto', raise_if_not_found=False)
-            operation_type = self.env['stock.picking.type'].search([('code','=','mrp_operation'),('sequence_code','=','MO'),('barcode','=','DFACMANUF')],limit=1)
-            if sale_order_line and sale_order_line.product_id.route_ids.filtered(lambda r: r.name == 'Make To Order' or r.name == 'Replenish on Order (MTO)'):
+            operation_type = self.env['stock.picking.type'].search([
+                ('code', '=', 'mrp_operation'),
+                ('sequence_code', '=', 'MO'),
+                ('barcode', '=', 'DFACMANUF')
+            ], limit=1)
+            if sale_order_line and sale_order_line.product_id.route_ids.filtered(
+                lambda r: r.name in ('Make To Order', 'Replenish on Order (MTO)')
+            ):
+                production.is_direct = False
                 production.qty_producing = sale_order_line.product_uom_qty
                 production.product_qty = sale_order_line.product_uom_qty
                 if operation_type:
@@ -263,27 +274,39 @@ class MrpProduction(models.Model):
                     production.date_finished = sale_order_line.order_id.fcl_date
                     production.sale_id = sale_order_line.order_id.id
                     production.state = 'progress'
-                    production.write({'show_produce_all':False})
                     production.show_produce_all = False
+                    production.show_produce = False
+            else:
+                production.is_direct = True
+        else:
+            production.is_direct = True 
         return production
 
     @api.depends('state', 'product_qty', 'qty_producing')
     def _compute_show_produce(self):
         for production in self:
-            if production.state == 'tailoring':
-                production.show_produce = False
-                production.show_produce_all = True
+            if not production.is_direct:
+                if production.state == 'tailoring':
+                    production.show_produce = False
+                    production.show_produce_all = True
+                else:
+                    production.show_produce = False
+                    production.show_produce_all = False
             else:
-                production.show_produce = False
-                production.show_produce_all = False
-            # state_ok = production.state in ('confirmed', 'progress', 'to_close')
-            # qty_none_or_all = production.qty_producing in (0, production.product_qty)
-            # production.show_produce_all = state_ok and qty_none_or_all
-            # production.show_produce = state_ok and not qty_none_or_all
-
+                if production.state == 'ready':
+                    production.show_produce = False
+                    production.show_produce_all = True
+                else:
+                    production.show_produce = False
+                    production.show_produce_all = False                        
+    
     def action_confirm(self):
         res = super(MrpProduction, self).action_confirm()
         for order in self:
-            order.state = 'cutting'    
+            if order.is_direct:
+                order.state = 'ready'
+                order.show_produce = False
+                order.show_produce_all = True
+            else:
+                order.state = 'cutting'
         return res
-
