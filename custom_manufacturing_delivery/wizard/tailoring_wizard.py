@@ -41,9 +41,10 @@ class TailoringWizard(models.TransientModel):
 
             so_qty = None
             if mo.sale_id:
+                sale = mo.sale_id.sudo()
                 so_qty = sum(
                     line.product_uom_qty
-                    for line in mo.sale_id.order_line
+                    for line in sale.order_line
                     if line.product_id == mo.product_id
                 )
 

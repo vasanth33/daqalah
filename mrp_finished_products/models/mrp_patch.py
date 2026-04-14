@@ -54,7 +54,6 @@ class MrpProduction(models.Model):
             if not mo.qty_producing:
                 mo.qty_producing = mo.product_qty
     
-            # Confirm draft moves (SO-based MOs bypass action_confirm)
             draft_moves = (mo.move_finished_ids | mo.move_raw_ids).filtered(
                 lambda m: m.state == 'draft'
             )
@@ -77,9 +76,6 @@ class MrpProduction(models.Model):
         stock_picking = self.env['stock.picking']
     
         for mo in self:
-            if mo.finished_product_line_ids:
-                continue
-    
             source = mo.origin
             sale_order_id = False
             company_id = False
@@ -170,19 +166,35 @@ class MrpProduction(models.Model):
                 })
                 new_products.append(new_product)
     
-                if new_product.custom_barcode not in prod_lst:
-                    finished_line_model.create({
+                # ── Update existing finished lines or create new ones ─────────────
+                existing_lines = finished_line_model.search([('mo_id', '=', mo.id)])
+    
+                if existing_lines:
+                    existing_lines.write({
                         'name': new_product.name,
                         'barcode': new_product.custom_barcode,
                         'product_id': new_product.id,
-                        'mo_id': mo.id,
                         'sale_order_id': sale_order_id.id,
                         'state': 'in_transit',
                         'date': datetime.today(),
                         'quantity': mo.qty_producing,
-                        'tailor_id': mo.tailor_id.id,
                     })
-                    prod_lst.append(new_product.custom_barcode)
+                    for line in existing_lines:
+                        if line.barcode not in prod_lst:
+                            prod_lst.append(line.barcode)
+                else:
+                    if new_product.custom_barcode not in prod_lst:
+                        finished_line_model.create({
+                            'name': new_product.name,
+                            'barcode': new_product.custom_barcode,
+                            'product_id': new_product.id,
+                            'mo_id': mo.id,
+                            'sale_order_id': sale_order_id.id,
+                            'state': 'in_transit',
+                            'date': datetime.today(),
+                            'quantity': mo.qty_producing,
+                        })
+                        prod_lst.append(new_product.custom_barcode)
     
                 factory_company = self.env['res.company'].search([
                     ('name', '=', 'FACTORY')
@@ -251,28 +263,24 @@ class MrpProduction(models.Model):
                     })
                     delivery.write({'state': 'in_transit', 'company_id': factory_company.id})
     
-                # ── Quant cleanup for SO-based MOs ───────────────────────────────
-                # super()._post_inventory() moved stock:
-                #   Virtual/Production → DFAC/Stock (for original product)
-                # We created a new individual product quant at DFAC/Stock instead.
-                # So we zero out both the negative Virtual/Production quant
-                # and the positive DFAC/Stock quant for the original product.
-                # This must happen here (at in_transit time) not at done time.
-                virt_prod_quants = self.env['stock.quant'].sudo().search([
-                    ('product_id', '=', mo.product_id.id),
-                    ('location_id.usage', '=', 'production'),
-                    ('quantity', '<', 0),
-                ])
-                if virt_prod_quants:
-                    virt_prod_quants.sudo().write({'quantity': 0})
+                # ── Quant cleanup for original product (SO-based MOs) ─────────────
+                # Zero out original product quants FIRST, then add new_product stock
+                # virt_prod_quants = self.env['stock.quant'].sudo().search([
+                #     ('product_id', '=', mo.product_id.id),
+                #     ('location_id.usage', '=', 'production'),
+                #     ('quantity', '<', 0),
+                # ])
+                # if virt_prod_quants:
+                #     virt_prod_quants.sudo().write({'quantity': 0})
+                #
+                # dfac_quants = self.env['stock.quant'].sudo().search([
+                #     ('product_id', '=', mo.product_id.id),
+                #     ('location_id', '=', mo.location_dest_id.id),
+                #     ('quantity', '>', 0),
+                # ])
+                # if dfac_quants:
+                #     dfac_quants.sudo().write({'quantity': 0})
     
-                dfac_quants = self.env['stock.quant'].sudo().search([
-                    ('product_id', '=', mo.product_id.id),
-                    ('location_id', '=', mo.location_dest_id.id),
-                    ('quantity', '>', 0),
-                ])
-                if dfac_quants:
-                    dfac_quants.sudo().write({'quantity': 0})
     
             # ── State update ─────────────────────────────────────────────────────
             if mo.is_direct:
