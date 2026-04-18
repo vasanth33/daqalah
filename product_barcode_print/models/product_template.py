@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError,UserError
 import base64
 import io
 import logging
@@ -36,15 +36,33 @@ class ProductTemplate(models.Model):
 
     @api.model
     def create(self, vals):
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError(_(
+                'You do not have permission to create products. '
+                'Please contact your administrator.'
+            ))            
         if not vals.get('custom_barcode'):
             vals['custom_barcode'] = self._generate_unique_code()
         return super().create(vals)
 
     def wrire(self, vals):
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError(_(
+                'You do not have permission to modify products. '
+                'Please contact your administrator.'
+            ))        
         if not vals.get('custom_barcode'):
             vals['custom_barcode'] = self._generate_unique_code()
         return super().create(vals)
 
+    def unlink(self):
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError(_(
+                'You do not have permission to delete products. '
+                'Please contact your administrator.'
+            ))
+        return super().unlink()
+    
     @api.depends('custom_barcode')
     def _compute_barcode_image(self):
         for rec in self:
@@ -92,3 +110,32 @@ class ProductTemplate(models.Model):
         return self.env.ref(
             'product_barcode_print.action_report_product_barcode'
         ).report_action(records_with_barcode)
+
+class ProductProduct(models.Model):
+    _inherit = 'product.product'
+
+    def write(self, vals):
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError(_(
+                'You do not have permission to modify product variants. '
+                'Please contact your administrator.'
+            ))
+        return super().write(vals)
+
+    @api.model
+    def create(self, vals):
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError(_(
+                'You do not have permission to create product variants. '
+                'Please contact your administrator.'
+            ))
+        return super().create(vals)
+
+    def unlink(self):
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError(_(
+                'You do not have permission to delete product variants. '
+                'Please contact your administrator.'
+            ))
+        return super().unlink()
+
