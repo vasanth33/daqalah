@@ -101,7 +101,7 @@ class SaleOrder(models.Model):
         for order in self:
             if order.state in ('sale', 'in_approval') and not self.env.user.has_group('mrp_finished_products.group_sale_approver'):
                 raise UserError(_("Only approvers can cancel confirmed or approval-pending Sale Orders."))
-            order.write({'product_state','cancelled'})
+            order.write({'product_state':'cancelled'})
         return super(SaleOrder, self).action_cancel()
 
 
