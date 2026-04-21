@@ -64,7 +64,14 @@ class AccountPayment(models.Model):
         }    
             
     def action_post(self):
+        res = super().action_post()
         if self.is_advance_payment:
+            customer_payments = self.filtered(
+                lambda p: p.partner_type == 'customer' and p.state == 'in_process'
+            )
+            if customer_payments:
+                customer_payments.write({'state': 'paid'})
+                        
             self.share_link = self.get_base_url() + self._get_share_url(redirect=True)
             self.message_body = (
                         f"Dear {self.partner_id.name},\n\n"
@@ -74,6 +81,8 @@ class AccountPayment(models.Model):
                         f"Date: {self.date}\n\n"
                         f"You can view the payment details using the link below."
                     )
+            
+            
             # branch = self.env.user.branch_id if self.env.user.branch_id else False
             # Create Sale Order
             # existing_sale_order = self.env['sale.order'].search([('partner_id','=',self.partner_id.id),('date_order','=',self.date),('bill_number','=',self.memo)])
@@ -91,8 +100,8 @@ class AccountPayment(models.Model):
             #         'amount_advance':self.amount,
             #     })
             #     self.sale_order_id = sale_order.id
-            self.action_send_email() 
-        return super(AccountPayment, self).action_post()
+            # self.action_send_email() 
+        return res
     
     def action_send_email(self):
         recipient_ids = self.env['res.partner'].search([('name','=','Department Person')],limit=1)
