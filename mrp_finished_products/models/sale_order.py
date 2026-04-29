@@ -195,18 +195,23 @@ class SaleOrder(models.Model):
             record.balance = record.amount_total -  record.amount_received
 
     def action_confirm(self):
+        mto_route = self.env.ref('stock.route_warehouse0_mto', raise_if_not_found=False)
         for order in self:
-            res = super(SaleOrder, self).action_confirm()
-            mto_route = self.env.ref('stock.route_warehouse0_mto', raise_if_not_found=False)
             mto_lines = order.order_line.filtered(
-                lambda l: mto_route in l.product_id.route_ids
+                lambda l: mto_route and mto_route in l.product_id.route_ids
             )
             if len(mto_lines) > 1:
                 raise ValidationError(
                     _("You cannot confirm this Sale Order because it contains more than one product Kandura Production !!.")
                 )
-            order.expected_qty = mto_lines.product_uom_qty    
-            order.product_state = 'progress'    
+        res = super(SaleOrder, self).action_confirm()
+        for order in self:
+            mto_lines = order.order_line.filtered(
+                lambda l: mto_route and mto_route in l.product_id.route_ids
+            )
+            order.expected_qty = mto_lines.product_uom_qty
+            order.product_state = 'progress'
+
             mto_product_ids = order.order_line.filtered(
                 lambda l: l.product_id.route_ids.filtered(
                     lambda r: r.name in ('Make To Order', 'Replenish on Order (MTO)')

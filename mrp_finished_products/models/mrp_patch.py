@@ -280,9 +280,22 @@ class MrpProduction(models.Model):
                 # ])
                 # if dfac_quants:
                 #     dfac_quants.sudo().write({'quantity': 0})
+                existing_quant = self.env['stock.quant'].sudo().search([
+                    ('product_id', '=', mo.product_id.id),
+                    ('location_id', '=', mo.location_src_id.id),
+                    ('quantity', '>', 0),
+                ], limit=1)
+                
+                if not existing_quant:
+                    self.env['stock.quant'].sudo()._update_available_quantity(
+                        mo.product_id,
+                        mo.location_src_id,
+                        mo.qty_producing,
+                    )
+                        
+                
     
-    
-            # ── State update ─────────────────────────────────────────────────────
+            # ── State update ──────────────────────────────────────────────────────
             if mo.is_direct:
                 mo.write({'state': 'done'})
             else:

@@ -233,46 +233,55 @@ class StockPicking(models.Model):
                             line.sale_order_id.product_state = 'in_transit'
     
             if record.is_factory and record.state in ['in_transit', 'assigned']:
-                new_picking = record.sudo().copy()
                 sale_order_id = self.env['sale.order'].sudo().search([
                     ('name', '=', record.origin)
                 ], limit=1)
-                cust_location = self.env.ref('stock.stock_location_customers')
-                delivery_picking_type = self.env['stock.picking.type'].sudo().search([
-                    ('company_id', '=', sale_order_id.company_id.id),
-                    ('code', '=', 'outgoing'),
-                    ('sequence_code', '=', 'OUT')
+
+                existing_store_do = self.sudo().search([
+                    ('origin', '=', record.origin),
+                    ('is_store', '=', True),
+                    ('sale_id', '=', sale_order_id.id if sale_order_id else False),
+                    ('state', '!=', 'cancel'),
                 ], limit=1)
-    
-                if sale_order_id.company_id.name == 'ABU DHABI':
-                    location = self.env['stock.location'].sudo().search([
-                        ('usage', '=', 'internal'), ('barcode', '=', 'ABUSTOCK')
-                    ], limit=1)
-                elif sale_order_id.company_id.name == 'AL AIN':
+
+                if not existing_store_do:
+                    new_picking = record.sudo().copy()
+                    cust_location = self.env.ref('stock.stock_location_customers')
                     delivery_picking_type = self.env['stock.picking.type'].sudo().search([
                         ('company_id', '=', sale_order_id.company_id.id),
                         ('code', '=', 'outgoing'),
                         ('sequence_code', '=', 'OUT')
                     ], limit=1)
-                    location = self.env['stock.location'].sudo().search([
-                        ('usage', '=', 'internal'), ('barcode', '=', 'ALAINSTOCK')
-                    ], limit=1)
-                else:
-                    location = record.location_id
-    
-                new_picking.picking_type_id = delivery_picking_type
-                new_picking.location_dest_id = cust_location.id
-                new_picking.location_id = location.id
-                new_picking.company_id = sale_order_id.company_id.id if sale_order_id else record.company_id.id
-                new_picking.sudo().sale_id = sale_order_id if sale_order_id else False
-                new_picking.is_factory = False
-                new_picking.is_store = True
-                new_picking.show_in_list = True
-                new_picking.state = 'assigned'
-                new_picking.scheduled_date = sale_order_id.del_date if sale_order_id else False
-                for line in new_picking.move_ids_without_package:
-                    line.quantity = line.product_uom_qty
-    
+
+                    if sale_order_id.company_id.name == 'ABU DHABI':
+                        location = self.env['stock.location'].sudo().search([
+                            ('usage', '=', 'internal'), ('barcode', '=', 'ABUSTOCK')
+                        ], limit=1)
+                    elif sale_order_id.company_id.name == 'AL AIN':
+                        delivery_picking_type = self.env['stock.picking.type'].sudo().search([
+                            ('company_id', '=', sale_order_id.company_id.id),
+                            ('code', '=', 'outgoing'),
+                            ('sequence_code', '=', 'OUT')
+                        ], limit=1)
+                        location = self.env['stock.location'].sudo().search([
+                            ('usage', '=', 'internal'), ('barcode', '=', 'ALAINSTOCK')
+                        ], limit=1)
+                    else:
+                        location = record.location_id
+
+                    new_picking.picking_type_id = delivery_picking_type
+                    new_picking.location_dest_id = cust_location.id
+                    new_picking.location_id = location.id
+                    new_picking.company_id = sale_order_id.company_id.id if sale_order_id else record.company_id.id
+                    new_picking.sudo().sale_id = sale_order_id if sale_order_id else False
+                    new_picking.is_factory = False
+                    new_picking.is_store = True
+                    new_picking.show_in_list = True
+                    new_picking.state = 'assigned'
+                    new_picking.scheduled_date = sale_order_id.del_date if sale_order_id else False
+                    for line in new_picking.move_ids_without_package:
+                        line.quantity = line.product_uom_qty
+
                 # MO state → done when factory picking validated
                 if mo and mo.state == 'in_transit':
                     mo.write({'state': 'done'})
