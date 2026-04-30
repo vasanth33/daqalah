@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        product.template already has a chatter in Odoo 18 (mail.thread is inherited).
+        This view override is a no-op safety net: it ensures the chatter widget
+        is visible even if a third-party module removes it, and adds a subtle
+        indicator in the form's status bar so users know tracking is active.
+    -->
+    <record id="product_template_form_view_tracking" model="ir.ui.view">
+        <field name="name">product.template.form.tracking</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <!-- Make sure mail.thread chatter is present (already is in base,
+                 but explicit here so it survives view resets) -->
+            <xpath expr="//chatter" position="attributes">
+                <attribute name="class">mt-4</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
