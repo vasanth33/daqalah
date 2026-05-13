@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_order_form_roundoff_advanced" model="ir.ui.view">
+        <field name="name">sale.order.roundoff.advanced.form</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Add round off fields near totals -->
+            <xpath expr="//field[@name='journal_id']" position="after">
+                <field name="round_off_enabled"/>
+                <field name="round_off_mode"/>
+                <field name="round_off_amount"/>
+            </xpath>
+
+            <xpath expr="//div[@name='so_button_below_order_lines']" position="inside">
+                <button string="Apply Round Off" name="action_open_roundoff_wizard" type="object"
+                        invisible="round_off_enabled == False"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

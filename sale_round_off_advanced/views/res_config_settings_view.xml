@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_config_settings_roundoff_advanced" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.roundoff.advanced</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='user_default_rights']" position="after">
+                <block title="Sale Round Off" string="Sale Round Off" name="round_off">
+                    <setting id="sale_round_off_advanced" title="Sale Round Off">
+                        <div class="w-50">
+                            <field name="round_off_global_enabled" class="w-auto ps-1 fw-bold"/>
+                            <label for="round_off_global_enabled" class="o_light_label"/>
+                        </div>
+                        <div>
+                            <p class="text-muted">
+                                Configure whether users can apply round-off adjustments on sale orders,
+                                the default round-off mode, and the product used for the round-off line.
+                            </p>
+                        </div>
+                    </setting>
+                    <setting id="sale_round_off_default_mode" help="Help User to select default round-off mode"
+                             invisible="not round_off_global_enabled">
+                        <field name="round_off_default_mode"/>
+                    </setting>
+
+                </block>
+
+            </xpath>
+        </field>
+    </record>
+</odoo>
