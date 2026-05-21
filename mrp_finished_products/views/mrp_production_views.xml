@@ -20,6 +20,9 @@
 	    	<field name="sale_id" />
 	    	<field name="is_direct" invisible="1" />
 	    </xpath>
+	    <xpath expr="//field[@name='user_id']" position="after">
+	    	<field name="master_name" invisible="state != 'cutting'" required="state == 'cutting'"/>
+	    </xpath>
 	    <xpath expr="//button[@name='button_mark_done']" position="after">
 	    <button name="action_print_job_sheet" 
 	        string="Print Job Sheet" 

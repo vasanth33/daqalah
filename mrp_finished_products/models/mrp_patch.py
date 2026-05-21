@@ -17,6 +17,8 @@ class MrpProduction(models.Model):
     sale_id = fields.Many2one('sale.order')
     tailor_id = fields.Many2one('hr.employee', string='Tailor', domain="[('is_tailor','=',True)]")
     is_direct = fields.Boolean(copy=False, default=True)
+    master_name = fields.Char()
+    
 
     def action_print_job_sheet(self):
         for record in self:

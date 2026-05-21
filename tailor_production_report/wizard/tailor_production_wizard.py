@@ -23,7 +23,6 @@ class TailorProductionWizard(models.TransientModel):
             if record.start_date > record.end_date:
                 raise ValidationError(_('Start Date cannot be later than End Date!'))
 
-    # ------------------------------------------------------------------ helpers
     @staticmethod
     def _thin():
         s = Side(style='thin')
@@ -40,7 +39,6 @@ class TailorProductionWizard(models.TransientModel):
 
     def _cell(self, cell, value, *, bold=False, size=12, halign='center',
               fill=None, border=True, num_fmt=None):
-        """Write value + styling to a single (non-merged-stub) cell."""
         cell.value = value
         cell.font  = Font(bold=bold, size=size)
         cell.alignment = Alignment(horizontal=halign, vertical='center')
@@ -51,212 +49,204 @@ class TailorProductionWizard(models.TransientModel):
         if num_fmt:
             cell.number_format = num_fmt
 
-    # ------------------------------------------------------------------ main
     def action_print_report(self):
         self.ensure_one()
-
-        # ---- fetch & group data ----------------------------------------
         finished_lines = self.env['manufacturing.finished.line'].sudo().search([
             ('date', '>=', self.start_date),
             ('date', '<=', self.end_date),
         ])
         if not finished_lines:
             raise UserError(_('No data found for the selected date range.'))
-
-        PRODUCT_MAP = {
-            'Emirate - Bhat': 'col_e',
-            'Kuwaity - Bhat': 'col_i',
-            'Emirate - S':    'col_h',
-            'Kuwaity - S':    'col_l',
-            'Emirate - M':    'col_g',
-            'Kuwaity - M':    'col_k',
-            'Emirate - L':    'col_f',
-            'Kuwaity - L':    'col_j',
-            'Omani - L':      'col_m',
-        }
-        KEYS = ['col_d','col_e','col_f','col_g','col_h',
-                'col_i','col_j','col_k','col_l','col_m']
-
-        tailor_data = {}
+        mo_with_finished = self.env['mrp.production'].sudo().search([
+            ('finished_product_line_ids', '!=', False),
+            ('date_finished', '>=', str(self.start_date)),
+            ('date_finished', '<=', str(self.end_date) + ' 23:59:59'),
+        ])
+        if not mo_with_finished:
+            mo_with_finished = self.env['mrp.production'].sudo().search([
+                ('finished_product_line_ids', '!=', False),
+                ('date_start', '>=', str(self.start_date)),
+                ('date_start', '<=', str(self.end_date) + ' 23:59:59'),
+            ])
+        if not mo_with_finished:
+            mo_with_finished = self.env['mrp.production'].sudo().search([
+                ('finished_product_line_ids', '!=', False),
+                ('date_planned_start', '>=', str(self.start_date)),
+                ('date_planned_start', '<=', str(self.end_date) + ' 23:59:59'),
+            ])
+        product_rate = {}   # product_name → rate (float)
+        product_obj  = {}   # product_name → product record (for display name)
         for line in finished_lines:
-            name = line.tailor_id.name if line.tailor_id else 'Unknown'
-            if name not in tailor_data:
-                tailor_data[name] = {k: 0.0 for k in KEYS}
-            pname = (line.mo_id.product_id.name
-                     if line.mo_id and line.mo_id.product_id else '')
-            if pname in PRODUCT_MAP:
-                tailor_data[name][PRODUCT_MAP[pname]] += line.quantity or 0.0
-
-        # ---- build workbook from scratch --------------------------------
+            product = (line.mo_id.product_id
+                       if line.mo_id and line.mo_id.product_id else None)
+            if not product:
+                continue
+            pname = product.name
+            if pname not in product_rate:
+                # Try to get rate from the line itself first
+                rate = 0.0
+                if hasattr(line, 'rate') and line.rate:
+                    rate = line.rate
+                elif hasattr(line, 'price_unit') and line.price_unit:
+                    rate = line.price_unit
+                elif hasattr(line.mo_id, 'tailor_rate') and line.mo_id.tailor_rate:
+                    rate = line.mo_id.tailor_rate
+                else:
+                    # Use sales price (lst_price); fall back to standard_price
+                    rate = product.lst_price or product.standard_price or 0.0
+                product_rate[pname] = rate
+                product_obj[pname]  = product
+        for mo in mo_with_finished:
+            if not mo.product_id:
+                continue
+            pname = mo.product_id.name
+            if pname not in product_rate:
+                rate = mo.product_id.lst_price or mo.product_id.standard_price or 0.0
+                product_rate[pname] = rate
+                product_obj[pname]  = mo.product_id
+        products = sorted(product_rate.keys())
+        num_products = len(products)
+        FIRST_PROD_COL = 4                          # column D (1-based)
+        LAST_PROD_COL  = FIRST_PROD_COL + num_products - 1
+        TOTAL_PCS_COL  = LAST_PROD_COL + 1          # e.g. col N when 10 products
+        TOTAL_AMT_COL  = LAST_PROD_COL + 2          # e.g. col O
+        LAST_COL       = TOTAL_AMT_COL
+        last_col_letter      = get_column_letter(LAST_COL)
+        total_pcs_col_letter = get_column_letter(TOTAL_PCS_COL)
+        total_amt_col_letter = get_column_letter(TOTAL_AMT_COL)
+        first_prod_letter    = get_column_letter(FIRST_PROD_COL)
+        last_prod_letter     = get_column_letter(LAST_PROD_COL)
+        prod_col_idx = {pname: FIRST_PROD_COL + i for i, pname in enumerate(products)}
+        tailor_data = {}   # tailor_name → { product_name: qty }
+        for line in finished_lines:
+            tailor_name = line.tailor_id.name if line.tailor_id else 'Unknown'
+            if tailor_name not in tailor_data:
+                tailor_data[tailor_name] = {p: 0.0 for p in products}
+            product = (line.mo_id.product_id
+                       if line.mo_id and line.mo_id.product_id else None)
+            if product and product.name in tailor_data[tailor_name]:
+                tailor_data[tailor_name][product.name] += line.quantity or 0.0
         wb = openpyxl.Workbook()
         ws = wb.active
-
-        for col, w in [('A', 5.33), ('B', 22.89), ('C', 18.78), ('D', 14.78),
-                       ('E', 11.66), ('F', 12.44), ('G', 14.66), ('H', 12.33),
-                       ('I', 12.22), ('J', 13.11), ('K', 15.22), ('L', 12.89),
-                       ('M', 11.0),  ('N', 7.22),  ('O', 19.89)]:
-            ws.column_dimensions[col].width = w
-
+        ws.column_dimensions['A'].width = 5.33
+        ws.column_dimensions['B'].width = 22.89
+        ws.column_dimensions['C'].width = 10.0
+        for i in range(num_products):
+            ws.column_dimensions[get_column_letter(FIRST_PROD_COL + i)].width = 13.0
+        ws.column_dimensions[total_pcs_col_letter].width = 8.0
+        ws.column_dimensions[total_amt_col_letter].width = 20.0
         thin = self._thin()
-
-        f_green       = self._rgb_fill('FFAFE1AF')                   # title rows 1-2
-        f_yellow_a3   = self._rgb_fill('FFFFFF00')                   # A3 Kandura Type
-        f_emirate_hdr = self._theme_fill(7, 0.5999938962981048)      # D3:H3 light blue
-        f_kuwaiti_hdr = self._theme_fill(5, 0.5999938962981048)      # I3:M3 light purple
-        f_date_cell   = self._theme_fill(7, 0.0)                     # N3:O4 dark blue
-        f_row4_blue   = self._theme_fill(7, 0.0)                     # A4:H4, N4:O4
-        f_row4_purple = self._theme_fill(5, 0.0)                     # I4:M4
-
-        # ================================================================
-        # ROW 1 – company title
-        # ================================================================
+        f_green      = self._rgb_fill('FFAFE1AF')               # title rows 1-2
+        f_yellow_a3  = self._rgb_fill('FFFFFF00')               # A3 "Kandura Type"
+        f_prod_hdr   = self._theme_fill(7, 0.5999938962981048)  # product name header row
+        f_date_cell  = self._theme_fill(7, 0.0)                 # date merged cell
+        f_row4_blue  = self._theme_fill(7, 0.0)                 # rate row
         ws.row_dimensions[1].height = 33
-        ws.merge_cells('A1:O1')
+        ws.merge_cells(f'A1:{last_col_letter}1')
         self._cell(ws['A1'], 'DAQALAH MENS TAILORING',
                    bold=True, size=26, fill=f_green)
-
-        # ================================================================
-        # ROW 2 – date range subtitle
-        # ================================================================
         ws.row_dimensions[2].height = 33
-        ws.merge_cells('A2:O2')
+        ws.merge_cells(f'A2:{last_col_letter}2')
         sd = self.start_date.strftime('%d/%m/%Y')
         ed = self.end_date.strftime('%d/%m/%Y')
         self._cell(ws['A2'], f'{sd} TO  {ed} PCS WORK SALARY',
                    bold=True, size=22, fill=f_green)
-
-        # ================================================================
-        # ROW 3 – category headers
-        # ================================================================
         ws.row_dimensions[3].height = 45
-
         ws.merge_cells('A3:C3')
         self._cell(ws['A3'], 'Kandura Type', size=11, fill=f_yellow_a3)
-
-        for i, lbl in enumerate(['Emirate Tathress', 'Emirate-Bath', 'Emirate-Large',
-                                  'Emirate-Medium', 'Emirate-Small']):
-            self._cell(ws.cell(3, 4 + i), lbl, size=11, fill=f_emirate_hdr)
-
-        for i, lbl in enumerate(['Kuwaity-Bath', 'Kuwaity-Large', 'Kuwaity-Medium',
-                                  'Kuwaity-Small', 'Omani']):
-            self._cell(ws.cell(3, 9 + i), lbl, size=11, fill=f_kuwaiti_hdr)
-
-        # ================================================================
-        # ROW 4 – column sub-headers  (written BEFORE N3:O4 merge)
-        # ================================================================
+        for pname, col_idx in prod_col_idx.items():
+            self._cell(ws.cell(3, col_idx), pname, size=11, fill=f_prod_hdr)
         ws.row_dimensions[4].height = 15.6
-
         self._cell(ws['A4'], 'S/NO', bold=True, size=10, fill=f_row4_blue)
         self._cell(ws['B4'], 'NAME', bold=True, size=12, fill=f_row4_blue)
         self._cell(ws['C4'], 'ID',   bold=True, size=12, fill=f_row4_blue)
-
-        for col, rate, sz in [(4,30,12),(5,28,12),(6,26,10),(7,16,10),(8,14,10)]:
-            self._cell(ws.cell(4, col), rate, bold=True, size=sz, fill=f_row4_blue)
-
-        for col, rate in [(9,25),(10,23),(11,16),(12,14),(13,30)]:
-            self._cell(ws.cell(4, col), rate, bold=True, size=10, fill=f_row4_purple)
-
-        # N4/O4 set before merge (the N3:O4 merge will display N3 content spanning both rows)
-        self._cell(ws['N4'], 'Total',        bold=True, size=10, fill=f_row4_blue)
-        self._cell(ws['O4'], 'TOTAL AMOUNT', bold=True, size=12, fill=f_row4_blue)
-
-        # N3:O4 date cell – merge AFTER row 4 cells are written
-        ws.merge_cells('N3:O4')
-        c = ws['N3']
+        for pname, col_idx in prod_col_idx.items():
+            rate = product_rate[pname]
+            rate_display = int(rate) if rate == int(rate) else rate
+            self._cell(ws.cell(4, col_idx), rate_display,
+                       bold=True, size=10, fill=f_row4_blue)
+        self._cell(ws.cell(4, TOTAL_PCS_COL), 'Total',
+                   bold=True, size=10, fill=f_row4_blue)
+        self._cell(ws.cell(4, TOTAL_AMT_COL), 'TOTAL AMOUNT',
+                   bold=True, size=12, fill=f_row4_blue)
+        date_merge_start = f'{total_pcs_col_letter}3'
+        date_merge_end   = f'{total_amt_col_letter}4'
+        ws.merge_cells(f'{date_merge_start}:{date_merge_end}')
+        c = ws[date_merge_start]
         c.value         = dt.combine(self.end_date, dt.min.time())
         c.number_format = 'MM/YY'
         c.font          = Font(bold=True, size=36)
         c.alignment     = Alignment(horizontal='center', vertical='center')
         c.fill          = f_date_cell
         c.border        = thin
-
-        # ================================================================
-        # DATA ROWS  (row 5 onwards)
-        # ================================================================
-        START_ROW = 5
+        START_ROW   = 5
         sorted_tailors = sorted(tailor_data.items())
         num_tailors    = len(sorted_tailors)
-
-        # column index → data key
-        col_key_map = {
-            4: 'col_d', 5: 'col_e', 6: 'col_f', 7: 'col_g', 8: 'col_h',
-            9: 'col_i', 10: 'col_j', 11: 'col_k', 12: 'col_l', 13: 'col_m',
-        }
-
+        def _amount_formula(r):
+            parts = []
+            for pname, col_idx in prod_col_idx.items():
+                rate = product_rate[pname]
+                if rate:
+                    parts.append(f'{get_column_letter(col_idx)}{r}*{rate}')
+            return '=' + '+'.join(parts) if parts else '0'
         for idx, (tailor_name, data) in enumerate(sorted_tailors):
             r = START_ROW + idx
             ws.row_dimensions[r].height = 15.6
-
-            # A – serial
             self._cell(ws[f'A{r}'], idx + 1, size=12)
-
-            # B – name (left-aligned)
             ws[f'B{r}'].value     = tailor_name
             ws[f'B{r}'].font      = Font(size=12)
             ws[f'B{r}'].alignment = Alignment(horizontal='left', vertical='center')
             ws[f'B{r}'].border    = thin
-
-            # C – ID (blank)
             self._cell(ws[f'C{r}'], '', size=12)
-
-            # D-M – quantities
-            for col_idx, key in col_key_map.items():
-                qty = data[key]
+            for pname, col_idx in prod_col_idx.items():
+                qty = data.get(pname, 0.0)
                 c = ws.cell(r, col_idx)
                 c.value     = int(qty) if qty == int(qty) else qty
                 c.font      = Font(size=12)
                 c.alignment = Alignment(horizontal='center', vertical='center')
                 c.border    = thin
-
-            # N – total pieces formula
-            self._cell(ws[f'N{r}'], f'=SUM(D{r}:M{r})', size=12)
-
-            # O – total amount formula  =D*35+E*28+F*14+G*16+H*26+I*30+J*15+K*15+M*7+L*5
-            self._cell(ws[f'O{r}'],
-                       f'=D{r}*35+E{r}*28+F{r}*14+G{r}*16+H{r}*26'
-                       f'+I{r}*30+J{r}*15+K{r}*15+M{r}*7+L{r}*5',
-                       bold=True, size=12)
-
-        # ================================================================
-        # TOTAL ROW  (immediately after last data row)
-        # ================================================================
+            pcs_cell = ws.cell(r, TOTAL_PCS_COL)
+            pcs_cell.value     = f'=SUM({first_prod_letter}{r}:{last_prod_letter}{r})'
+            pcs_cell.font      = Font(size=12)
+            pcs_cell.alignment = Alignment(horizontal='center', vertical='center')
+            pcs_cell.border    = thin
+            amt_cell = ws.cell(r, TOTAL_AMT_COL)
+            amt_cell.value     = _amount_formula(r)
+            amt_cell.font      = Font(bold=True, size=12)
+            amt_cell.alignment = Alignment(horizontal='center', vertical='center')
+            amt_cell.border    = thin
         LAST_DATA = START_ROW + num_tailors - 1
         TR = LAST_DATA + 1
         ws.row_dimensions[TR].height = 15.6
-
         ws.merge_cells(f'A{TR}:C{TR}')
         self._cell(ws[f'A{TR}'], 'TOTAL', bold=True, size=12)
-
-        for col_idx in range(4, 14):   # D-M
+        for pname, col_idx in prod_col_idx.items():
             cl = get_column_letter(col_idx)
-            c = ws.cell(TR, col_idx)
+            c  = ws.cell(TR, col_idx)
             c.value     = f'=SUM({cl}{START_ROW}:{cl}{LAST_DATA})'
             c.font      = Font(bold=True, size=12)
             c.alignment = Alignment(horizontal='center', vertical='center')
             c.border    = thin
-
-        self._cell(ws[f'N{TR}'], f'=SUM(N{START_ROW}:N{LAST_DATA})', bold=True, size=12)
-        self._cell(ws[f'O{TR}'], f'=SUM(O{START_ROW}:O{LAST_DATA})', bold=True, size=12)
-
-        # ================================================================
-        # FOOTER  (2 rows below total row)
-        # ================================================================
+        pcs_total = ws.cell(TR, TOTAL_PCS_COL)
+        pcs_total.value     = f'=SUM({total_pcs_col_letter}{START_ROW}:{total_pcs_col_letter}{LAST_DATA})'
+        pcs_total.font      = Font(bold=True, size=12)
+        pcs_total.alignment = Alignment(horizontal='center', vertical='center')
+        pcs_total.border    = thin
+        amt_total = ws.cell(TR, TOTAL_AMT_COL)
+        amt_total.value     = f'=SUM({total_amt_col_letter}{START_ROW}:{total_amt_col_letter}{LAST_DATA})'
+        amt_total.font      = Font(bold=True, size=12)
+        amt_total.alignment = Alignment(horizontal='center', vertical='center')
+        amt_total.border    = thin
         FR = TR + 2
         ws.row_dimensions[FR].height = 15.6
-
         ws.merge_cells(f'A{FR}:D{FR}')
         ws[f'A{FR}'].value     = 'Prepared By :- '
         ws[f'A{FR}'].font      = Font(bold=True, size=11)
         ws[f'A{FR}'].alignment = Alignment(horizontal='center', vertical='center')
-
-        ws.merge_cells(f'E{FR}:J{FR}')
+        ws.merge_cells(f'E{FR}:{get_column_letter(min(10, LAST_COL))}{FR}')
         ws[f'E{FR}'].value     = ' APPROVED BY:-…………………………...'
         ws[f'E{FR}'].font      = Font(bold=True, size=12)
         ws[f'E{FR}'].alignment = Alignment(horizontal='center', vertical='center')
-
-        # ================================================================
-        # Save & return
-        # ================================================================
         output = BytesIO()
         wb.save(output)
         output.seek(0)
