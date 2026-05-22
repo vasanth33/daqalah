@@ -6,11 +6,27 @@
             <main>
                 <h2 style="text-align:center;">Delivery Note</h2>
                 <br/>
-                <p>
-                    <strong>Delivery Date:</strong>
-                    <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d')"/>
-                </p>
-                <br/><br/>
+                <div class="row" style="margin-bottom:8px;">
+                    <div class="col-6">
+                        <strong>Source Location: </strong>
+                        <span t-esc="docs[0].location_id.complete_name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Destination Location: </strong>
+                        <span t-esc="docs[0].location_dest_id.complete_name"/>
+                    </div>
+                </div>
+                <div class="row" style="margin-bottom:8px;">
+                    <div class="col-6">
+                        <strong>Effective Date: </strong>
+                        <span t-esc="docs[0].date_done and docs[0].date_done.strftime('%d-%m-%Y') or ''"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Delivery Date: </strong>
+                        <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y')"/>
+                    </div>
+                </div>
+                <br/>
                 <table class="table table-sm table-bordered" style="width:100%; border-collapse: collapse;">
                     <thead>
                         <tr>
@@ -63,4 +79,3 @@
     </t>
 </template>
 </odoo>
-
