@@ -1,32 +1,12 @@
 <odoo>
     <!-- QWeb Template -->
 <template id="delivery_note_template">
+    <t t-set="o" t-value="docs[0]"/>
+    <t t-set="company" t-value="docs[0].company_id.sudo()"/>
+    <t t-set="layout_document_title">Delivery Note</t>
     <t t-call="web.external_layout">
         <div class="page">
             <main>
-                <h2 style="text-align:center;">Delivery Note</h2>
-                <br/>
-                <div class="row" style="margin-bottom:8px;">
-                    <div class="col-6">
-                        <strong>Source Location: </strong>
-                        <span t-esc="docs[0].location_id.complete_name"/>
-                    </div>
-                    <div class="col-6">
-                        <strong>Destination Location: </strong>
-                        <span t-esc="docs[0].location_dest_id.complete_name"/>
-                    </div>
-                </div>
-                <div class="row" style="margin-bottom:8px;">
-                    <div class="col-6">
-                        <strong>Effective Date: </strong>
-                        <span t-esc="docs[0].date_done and docs[0].date_done.strftime('%d-%m-%Y') or ''"/>
-                    </div>
-                    <div class="col-6">
-                        <strong>Delivery Date: </strong>
-                        <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y')"/>
-                    </div>
-                </div>
-                <br/>
                 <table class="table table-sm table-bordered" style="width:100%; border-collapse: collapse;">
                     <thead>
                         <tr>
@@ -34,27 +14,73 @@
                             <th style="border:1px solid black;text-align:center;"><b>Fac. Delivery Date</b></th>
                             <th style="border:1px solid black;text-align:center;"><b>Kandura Type</b></th>
                             <th style="border:1px solid black;text-align:center;"><b>Quantity</b></th>
+                            <th style="border:1px solid black;text-align:center;"><b>Source Location</b></th>
+                            <th style="border:1px solid black;text-align:center;"><b>Destination Location</b></th>
+                            <th style="border:1px solid black;text-align:center;"><b>Effective Date</b></th>
                         </tr>
                     </thead>
                     <tbody>
                         <t t-foreach="docs" t-as="o">
-                            <!-- sudo the sale order to bypass multi-company restriction -->
                             <t t-set="sale" t-value="o.sale_id.sudo()"/>
-                            <t t-foreach="sale.order_line" t-as="line">
-                                <tr>
-                                    <td style="border:1px solid black;text-align:center;">
-                                        <span t-esc="sale.bill_number_full"/>
-                                    </td>
-                                    <td style="border:1px solid black;text-align:center;">
-                                        <span t-esc="sale.fcl_date"/>
-                                    </td>
-                                    <td style="border:1px solid black;text-align:center;">
-                                        <span t-esc="line.product_id.display_name"/>
-                                    </td>
-                                    <td style="border:1px solid black;text-align:center;">
-                                        <span t-esc="line.product_uom_qty"/>
-                                    </td>
-                                </tr>
+                            <t t-if="sale and sale.order_line">
+                                <t t-foreach="sale.order_line" t-as="line">
+                                    <tr>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="sale.bill_number_full"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="sale.fcl_date"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="line.product_id.display_name"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="line.product_uom_qty"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="o.location_id.complete_name"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="o.location_dest_id.complete_name"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <t t-if="o.date_done">
+                                                <span t-esc="o.date_done.strftime('%d-%m-%Y')"/>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </t>
+                            <t t-else="">
+                                <t t-foreach="o.move_ids" t-as="move">
+                                    <tr>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="o.name"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <t t-if="o.scheduled_date">
+                                                <span t-esc="o.scheduled_date.strftime('%d-%m-%Y')"/>
+                                            </t>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="move.product_id.display_name"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="move.product_uom_qty"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="o.location_id.complete_name"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <span t-esc="o.location_dest_id.complete_name"/>
+                                        </td>
+                                        <td style="border:1px solid black;text-align:center;">
+                                            <t t-if="o.date_done">
+                                                <span t-esc="o.date_done.strftime('%d-%m-%Y')"/>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                </t>
                             </t>
                         </t>
                     </tbody>
@@ -63,15 +89,19 @@
                 <div class="row">
                     <div class="col-4">
                         <strong>Driver:</strong>
-                        <span t-esc="docs[0].driver_id.name"/>
+                        <t t-if="docs[0].driver_id">
+                            <span t-esc="docs[0].driver_id.name"/>
+                        </t>
                     </div>
                     <div class="col-4">
                         <strong>Checked By (Factory):</strong>
-                        <span t-esc="docs[0].mrp_checked_by.name"/>
+                        <t t-if="docs[0].mrp_checked_by">
+                            <span t-esc="docs[0].mrp_checked_by.name"/>
+                        </t>
                     </div>
                     <div class="col-4">
                         <strong>Received By:</strong>
-                        <span t-esc="docs[0].received_by"/>
+                        <span t-esc="docs[0].received_by or ''"/>
                     </div>
                 </div>
             </main>
