@@ -4,19 +4,25 @@
     <t t-set="o" t-value="docs[0]"/>
     <t t-set="company" t-value="docs[0].company_id.sudo()"/>
     <t t-set="layout_document_title">Delivery Note</t>
+    <t t-set="show_effective_date" t-value="docs[0].state == 'done'"/>
     <t t-call="web.external_layout">
         <div class="page">
             <main>
+                                <p>
+                    <strong>Delivery Date:</strong>
+                    <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d')"/>
+                </p>
+                <br/><br/>
                 <table class="table table-sm table-bordered" style="width:100%; border-collapse: collapse;">
                     <thead>
                         <tr>
                             <th style="border:1px solid black;text-align:center;"><b>Bill Number</b></th>
-                            <th style="border:1px solid black;text-align:center;"><b>Fac. Delivery Date</b></th>
+                            <th style="border:1px solid black;text-align:center;"><b>Fac. Del. Date</b></th>
                             <th style="border:1px solid black;text-align:center;"><b>Kandura Type</b></th>
                             <th style="border:1px solid black;text-align:center;"><b>Quantity</b></th>
                             <th style="border:1px solid black;text-align:center;"><b>Source Location</b></th>
-                            <th style="border:1px solid black;text-align:center;"><b>Destination Location</b></th>
-                            <th style="border:1px solid black;text-align:center;"><b>Effective Date</b></th>
+                            <th style="border:1px solid black;text-align:center;"><b>Dest. Location</b></th>
+                            <th t-if="show_effective_date" style="border:1px solid black;text-align:center;"><b>Effective Date</b></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -43,7 +49,7 @@
                                         <td style="border:1px solid black;text-align:center;">
                                             <span t-esc="o.location_dest_id.complete_name"/>
                                         </td>
-                                        <td style="border:1px solid black;text-align:center;">
+                                        <td t-if="show_effective_date" style="border:1px solid black;text-align:center;">
                                             <t t-if="o.date_done">
                                                 <span t-esc="o.date_done.strftime('%d-%m-%Y')"/>
                                             </t>
@@ -74,7 +80,7 @@
                                         <td style="border:1px solid black;text-align:center;">
                                             <span t-esc="o.location_dest_id.complete_name"/>
                                         </td>
-                                        <td style="border:1px solid black;text-align:center;">
+                                        <td t-if="show_effective_date" style="border:1px solid black;text-align:center;">
                                             <t t-if="o.date_done">
                                                 <span t-esc="o.date_done.strftime('%d-%m-%Y')"/>
                                             </t>

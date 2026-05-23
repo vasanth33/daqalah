@@ -42,15 +42,9 @@ class DailySalesWizard(models.TransientModel):
             )
             cn_ids.update(cns.ids)
         partner_ids = invoice_ids.mapped('partner_id').ids
-        invoice_dates = [inv.invoice_date for inv in invoice_ids if inv.invoice_date]
         if partner_ids and not cn_ids:
-            # Only use partner fallback when strategies 1 & 2 found nothing
-            max_date = max(invoice_dates) if invoice_dates else self.date
             cns = self.env['account.move'].sudo().search(
-                base_domain + [
-                    ('partner_id', 'in', partner_ids),
-                    ('invoice_date', '<=', max_date),
-                ]
+                base_domain + [('partner_id', 'in', partner_ids)]
             )
             cn_ids.update(cns.ids)
         return self.env['account.move'].browse(list(cn_ids))
@@ -285,7 +279,7 @@ class DailySalesWizard(models.TransientModel):
             ('state', 'in', ['paid', 'in_process', 'posted', 'reconciled']),
             ('payment_type', 'in', ['inbound', 'outbound']),
         ])
-
+        refund_amount = 0   
         for payment in payment_ids:
             if payment.journal_id.name == 'Customer Advance':
                 continue
@@ -353,19 +347,23 @@ class DailySalesWizard(models.TransientModel):
                     'amount': -cn_amount,
                     'method': cn_method,
                 })
+                refund_amount += cn_amount
         cn_already_added = {
             l['name'] for l in sales_lines
             if isinstance(l, dict) and l.get('_is_cn')
         }
-
-        standalone_cns = self.env['account.move'].sudo().search([
-            ('move_type', '=', 'out_refund'),
-            ('state', '=', 'posted'),
-            ('payment_state', 'in', ['paid', 'in_payment', 'partial']),
-            ('invoice_date', '=', self.date),
+        cn_pmts = self.env['account.payment'].sudo().search([
+            ('date', '=', self.date),
+            ('payment_type', '=', 'inbound'),
+            ('state', 'in', ['posted', 'paid', 'in_process', 'reconciled']),
             ('company_id', 'in', company_ids),
         ])
-        refund_amount = 0.0
+        cn_move_ids = set()
+        for pmt in cn_pmts:
+            for inv in pmt.reconciled_invoice_ids:
+                if inv.move_type == 'out_refund' and inv.state == 'posted':
+                    cn_move_ids.add(inv.id)
+        standalone_cns = self.env['account.move'].sudo().browse(list(cn_move_ids))
         for cn in standalone_cns:
             if cn.name in cn_already_added:
                 continue
@@ -412,8 +410,6 @@ class DailySalesWizard(models.TransientModel):
                 'method': cn_method,
             })
             cn_already_added.add(cn.name)
-            refund_amount += cn_amount
-
         # ---- Write sales section ----
         for k, v in salepayments.items():
             sheet.write(row, 1, str(k).capitalize())
@@ -438,7 +434,7 @@ class DailySalesWizard(models.TransientModel):
                 sheet.write(row, 5, l['amount'])   # negative value
                 sheet.write(row, 6, l['method'])
                 sheet.write(row, 7, 0.0)
-                sale_adv += l['amount']
+                sale_adv += l['amount']   # negative — reduces collection total
             else:
                 for i, val in enumerate(l):
                     sheet.write(row, i + 1, val)
@@ -456,7 +452,7 @@ class DailySalesWizard(models.TransientModel):
         grand_sale_total = sale_total_full + pos_total
         sheet.write(row, 3, 'GRAND SALES', header_format)
         sheet.write(row, 4, grand_sale_total, total_format)
-        row += 5
+        row += 3
 
         ######## ACCOUNT PAYMENTS #######
         sheet.merge_range(row, 1, row, 5, 'ADVANCE PAYMENTS', yellow_format)
@@ -518,16 +514,17 @@ class DailySalesWizard(models.TransientModel):
 
         sheet.write(row + 2, 2, 'TOTAL VISA COLLECTION', header_format)
         sheet.write(row + 2, 3, card_total, total_format)
-        sheet.write(row + 3, 2, 'TOTAL REFUND', header_format)
-        sheet.write(row + 3, 3, refund_amount, total_format)
 
+        sheet.write(row + 3, 2, 'TOTAL REFUND', header_format)
+        sheet.write(row + 3, 3, -refund_amount, total_format)
+        
         sheet.write(row + 5, 2, 'GRAND TOTAL', header_format)
-        sheet.write(row + 5, 3, cash_total + card_total + refund_amount, total_format)
+        sheet.write(row + 5, 3, cash_total + card_total - refund_amount, total_format)
         row += 6
 
         ######## SALESPERSON COLLECTION #########
-        sheet.merge_range(row, 1, row, 5, 'SALESPERSON COLLECTION', yellow_format)
-        row += 2
+        sheet.merge_range(row+3, 1, row, 5, 'SALESPERSON COLLECTION', yellow_format)
+        row += 4
 
         salesperson_data = {}
 
