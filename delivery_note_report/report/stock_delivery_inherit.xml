@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Inherit standard Odoo delivery report to add Source & Destination Location -->
+    <template id="report_delivery_document_inherit_locations"
+              inherit_id="stock.report_delivery_document">
+
+        <!-- Add Source Location and Destination Location after the existing Shipping Date block -->
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div class="col col-3 mw-100 mb-2" name="div_source_location">
+                <strong>Source Location</strong>
+                <div class="m-0" t-esc="o.location_id.complete_name"/>
+            </div>
+            <div class="col col-3 mw-100 mb-2" name="div_dest_location">
+                <strong>Destination Location</strong>
+                <div class="m-0" t-esc="o.location_dest_id.complete_name"/>
+            </div>
+        </xpath>
+
+    </template>
+</odoo>

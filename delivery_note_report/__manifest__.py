@@ -11,6 +11,7 @@
         'views/stock_picking_views.xml',
         'report/delivery_note_report.xml',
         'report/delivery_note_template.xml',
+        'report/stock_delivery_inherit.xml',
     ],
     'installable': True,
     'application': False,
