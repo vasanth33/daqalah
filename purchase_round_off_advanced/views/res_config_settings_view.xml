@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_config_settings_po_roundoff" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.po.roundoff</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="purchase.res_config_settings_view_form_purchase"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='invoicing_settings_container']" position="after">
+                <block title="Purchase Round Off" string="Purchase Round Off" name="po_round_off">
+                    <setting id="po_round_off_advanced" title="Purchase Round Off">
+                        <div class="w-50">
+                            <field name="po_round_off_global_enabled" class="w-auto ps-1 fw-bold"/>
+                            <label for="po_round_off_global_enabled" class="o_light_label"/>
+                        </div>
+                        <div>
+                            <p class="text-muted">
+                                Configure whether users can apply round-off adjustments on
+                                purchase orders, the default round-off mode, and the product
+                                used for the round-off line.
+                            </p>
+                        </div>
+                    </setting>
+                    <setting id="po_round_off_default_mode"
+                             help="Select the default round-off mode for purchase orders"
+                             invisible="not po_round_off_global_enabled">
+                        <field name="po_round_off_default_mode"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

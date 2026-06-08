@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_purchase_order_form_roundoff" model="ir.ui.view">
+        <field name="name">purchase.order.roundoff.form</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Round off fields in the header (after currency) -->
+            <xpath expr="//field[@name='currency_id']" position="after">
+                <field name="round_off_enabled"/>
+                <field name="round_off_mode" invisible="not round_off_enabled"/>
+                <field name="round_off_amount" invisible="not round_off_enabled"/>
+            </xpath>
+            <xpath expr="//div[hasclass('clearfix')]" position="before">
+                <div class="d-flex justify-content-end pe-3 pb-2"
+                     invisible="not round_off_enabled or state not in ('draft', 'sent')">
+                    <button string="Apply Round Off"
+                            name="action_open_roundoff_wizard"
+                            type="object"
+                            class="btn btn-secondary"/>
+                </div>
+            </xpath>
+
+        </field>
+    </record>
+</odoo>

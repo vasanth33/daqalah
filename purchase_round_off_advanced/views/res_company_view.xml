@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_company_form_inherit_po_roundoff" model="ir.ui.view">
+        <field name="name">res.company.form.inherit.po.roundoff</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="po_roundoff" string="Purchase Round Off">
+                    <group>
+                        <field name="po_round_off_global_enabled"/>
+                        <field name="po_round_off_default_mode"
+                               invisible="not po_round_off_global_enabled"/>
+                        <field name="po_round_off_product_id"
+                               invisible="not po_round_off_global_enabled"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

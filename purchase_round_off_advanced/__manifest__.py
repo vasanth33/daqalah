@@ -1,0 +1,21 @@
+{
+    "name": "Advanced Purchase Order Round Off",
+    "summary": "Flexible round-off handling on Purchase Orders with manual and automatic modes.",
+    "version": "18.0.1.0.0",
+    "category": "Purchase",
+    "author": "Chef Pixel Pvt. Ltd",
+    "company": "Chef Pixel Pvt. Ltd",
+    "maintainer": "Chef Pixel Pvt. Ltd",
+    "website": "https://chef-pixel.fr",
+    "depends": ["purchase"],
+    "data": [
+        "security/ir.model.access.csv",
+        "views/res_company_view.xml",
+        "views/res_config_settings_view.xml",
+        "views/purchase_order_view.xml",
+        "wizard/roundoff_wizard_view.xml",
+    ],
+    "application": False,
+    "installable": True,
+    "license": "LGPL-3",
+}
