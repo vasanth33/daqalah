@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Wizard Form View -->
+    <record id="view_pos_product_report_wizard_form" model="ir.ui.view">
+        <field name="name">pos.product.report.wizard.form</field>
+        <field name="model">pos.product.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="POS Product Sold Report">
+                <group string="Period">
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                </group>
+                <group string="Filters">
+                    <group>
+                        <field name="branch_ids"
+                               widget="many2many_tags"
+                               placeholder="All branches…"/>
+                    </group>
+                    <group>
+                        <field name="category_ids"
+                               widget="many2many_tags"
+                               placeholder="All product categories…"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print_report"
+                            string="Print PDF"
+                            type="object"
+                            class="oe_highlight"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Window Action -->
+    <record id="action_pos_product_report_wizard" model="ir.actions.act_window">
+        <field name="name">Product Sold Report</field>
+        <field name="res_model">pos.product.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_pos_product_report_wizard"
+              name="Product Sold Report"
+              parent="point_of_sale.menu_point_root"
+              action="action_pos_product_report_wizard"
+              sequence="12"/>
+</odoo>

@@ -71,21 +71,30 @@
         <field name="name">pos.salesperson.report.wizard.form</field>
         <field name="model">pos.salesperson.report.wizard</field>
         <field name="arch" type="xml">
-            <form string="POS Salesperson Report">
-                <group>
+            <form string="POS Sales Report">
+                <group string="Period">
                     <group>
-                         <field name="date"/>
-                        <!--<field name="date_from"/>
-                        <field name="date_to"/>-->
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                </group>
+                <group string="Filters">
+                    <group>
+                        <field name="branch_ids"
+                               widget="many2many_tags"
+                               placeholder="All branches…"/>
                     </group>
                     <group>
-                        <field name="salesperson_ids" widget="many2many_tags"/>
-<!--                        <field name="session_ids" widget="many2many_tags"/>
--->                    </group>
+                        <field name="salesperson_ids"
+                               widget="many2many_tags"
+                               placeholder="All salespersons…"/>
+                    </group>
                 </group>
                 <footer>
-<!--                    <button name="action_generate_report" string="Generate Report" type="object" class="btn-primary"/>
--->                    <button name="action_print_report" string="Print PDF" type="object" class="oe_highlight"/>
+                    <button name="action_print_report"
+                            string="Print PDF"
+                            type="object"
+                            class="oe_highlight"/>
                     <button string="Cancel" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
@@ -94,7 +103,7 @@
 
     <!-- Actions -->
     <record id="action_pos_salesperson_report_wizard" model="ir.actions.act_window">
-        <field name="name">Generate POS Salesperson Report</field>
+        <field name="name">Generate POS Sales Report</field>
         <field name="res_model">pos.salesperson.report.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
@@ -102,7 +111,7 @@
 
     <!-- Menu Items -->
     <menuitem id="menu_pos_salesperson_report_wizard"
-              name="Generate Salesperson Report"
+              name="Generate Sales Report"
               parent="point_of_sale.menu_point_root"
               action="action_pos_salesperson_report_wizard"
               sequence="11"/>

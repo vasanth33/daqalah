@@ -5,120 +5,201 @@
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="doc">
                 <t t-set="report_data" t-value="doc._get_report_data()"/>
-                
+
                 <t t-call="web.external_layout">
                     <div class="page">
-                        <h2 class="text-center">Salesperson Summary Report</h2>
-                            <h4 class="mt-4">Date: <span t-esc="doc.date"/></h4>
+                        <h2 class="text-center">POS Sales Report</h2>
+                        <h5 class="text-center text-muted">
+                            Period:
+                            <span t-esc="report_data.get('date_from')"/> —
+                            <span t-esc="report_data.get('date_to')"/>
+                        </h5>
 
-                            <!-- Sales Summary Table -->
+                        <!-- ══════════════════════════════════════════════
+                             SECTION 1 – GRAND SUMMARY
+                        ══════════════════════════════════════════════ -->
+                        <h4 class="mt-4">Summary</h4>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr style="background-color:#f0f0f0;">
+                                    <th>Type</th>
+                                    <th>Description</th>
+                                    <th class="text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>POS Sales</td>
+                                    <td>Point of Sale (all branches)</td>
+                                    <td class="text-right">
+                                        <span t-esc="'%.2f' % report_data.get('pos_total', 0.0)"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Sales Orders</td>
+                                    <td>Invoiced / Payments received</td>
+                                    <td class="text-right">
+                                        <span t-esc="'%.2f' % report_data.get('sale_total', 0.0)"/>
+                                    </td>
+                                </tr>
+                                <tr style="background-color:#f9f9f9; font-weight:bold;">
+                                    <td colspan="2">Grand Total</td>
+                                    <td class="text-right">
+                                        <span t-esc="'%.2f' % (report_data.get('pos_total', 0.0) + report_data.get('sale_total', 0.0))"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Payment Breakdown -->
+                        <h5 class="mt-3">Payment Breakdown (POS + Sales Orders)</h5>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr style="background-color:#f0f0f0;">
+                                    <th>Payment Method</th>
+                                    <th class="text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Bank / Card</td>
+                                    <td class="text-right">
+                                        <span t-esc="'%.2f' % report_data.get('payment_bank', 0.0)"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Cash</td>
+                                    <td class="text-right">
+                                        <span t-esc="'%.2f' % report_data.get('payment_cash', 0.0)"/>
+                                    </td>
+                                </tr>
+                                <tr style="background-color:#f9f9f9; font-weight:bold;">
+                                    <td>Total Payments</td>
+                                    <td class="text-right">
+                                        <span t-esc="'%.2f' % (report_data.get('payment_bank', 0.0) + report_data.get('payment_cash', 0.0))"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- ══════════════════════════════════════════════
+                             SECTION 2 – BRANCH-WISE BREAKDOWN
+                        ══════════════════════════════════════════════ -->
+                        <h4 class="mt-4" style="page-break-before: auto;">Branch-wise Sales</h4>
+
+                        <t t-if="not report_data.get('branch_records')">
+                            <p class="text-muted">No POS sales found for the selected period/filters.</p>
+                        </t>
+
+                        <t t-foreach="report_data.get('branch_records', [])" t-as="branch">
+                            <h5 class="mt-3" style="background-color:#e8f4fd; padding:4px 8px; border-left:4px solid #2196F3;">
+                                <span t-esc="branch.get('branch', 'Unknown Branch')"/>
+                            </h5>
+
+                            <!-- Branch totals row -->
                             <table class="table table-sm table-bordered">
                                 <thead>
                                     <tr style="background-color:#f0f0f0;">
-                                        <th>Type</th>
-                                        <th>Description</th>
+                                        <th>Metric</th>
                                         <th class="text-right">Amount</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr>
-                                        <td>POS Sales</td>
-                                        <td>Point of Sale</td>
-                                        <td class="text-right">
-                                            <span t-esc="report_data.get('pos_total')"/>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>Sales Orders</td>
-                                        <td>Invoiced Orders</td>
-                                        <td class="text-right">
-                                            <span t-esc="'%.2f' % report_data.get('sale_total', 0.0)"/>
-                                        </td>
-                                    </tr>
-                                    <tr style="background-color:#f9f9f9; font-weight:bold;">
-                                        <td colspan="2">Total Sales</td>
-                                        <td class="text-right">
-                                            <span t-esc="'%.2f' % (report_data.get('pos_total', 0.0) + report_data.get('sale_total', 0.0))"/>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-
-                            <!-- Payment Details Table -->
-                            <h5 class="mt-4">Payment Breakdown</h5>
-                            <table class="table table-sm table-bordered">
-                                <thead>
-                                    <tr style="background-color:#f0f0f0;">
-                                        <th>Payment Method</th>
-                                        <th class="text-right">Amount</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>Bank / Card</td>
-                                        <td class="text-right">
-                                            <span t-esc="'%.2f' % report_data.get('payment_bank', 0.0)"/>
-                                        </td>
-                                    </tr>
                                     <tr>
                                         <td>Cash</td>
                                         <td class="text-right">
-                                            <span t-esc="'%.2f' % report_data.get('payment_cash', 0.0)"/>
+                                            <span t-esc="'%.2f' % branch.get('payment_cash', 0.0)"/>
                                         </td>
                                     </tr>
-                                    <tr style="background-color:#f9f9f9; font-weight:bold;">
-                                        <td>Total Payments</td>
+                                    <tr>
+                                        <td>Bank / Card</td>
                                         <td class="text-right">
-                                            <span t-esc="'%.2f' % (report_data.get('payment_bank', 0.0) + report_data.get('payment_cash', 0.0))"/>
+                                            <span t-esc="'%.2f' % branch.get('payment_bank', 0.0)"/>
+                                        </td>
+                                    </tr>
+                                    <tr style="font-weight:bold; background-color:#f9f9f9;">
+                                        <td>Branch Total</td>
+                                        <td class="text-right">
+                                            <span t-esc="'%.2f' % branch.get('pos_total', 0.0)"/>
                                         </td>
                                     </tr>
                                 </tbody>
                             </table>
 
-                            <!-- Sales Person Details -->
-                            <h5 class="mt-4">Salesperson Details (POS)</h5>
+                            <!-- Salesperson breakdown within branch -->
+                            <t t-if="branch.get('salesperson_records')">
+                                <table class="table table-sm table-bordered" style="margin-left:16px; width:calc(100% - 16px);">
+                                    <thead>
+                                        <tr style="background-color:#fafafa;">
+                                            <th>#</th>
+                                            <th>Salesperson</th>
+                                            <th class="text-right">Sales Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-set="b_sp_total" t-value="0"/>
+                                        <t t-foreach="branch.get('salesperson_records', [])" t-as="sp">
+                                            <tr>
+                                                <td><span t-esc="sp_index + 1"/></td>
+                                                <td><span t-esc="sp.get('salesperson', 'Unknown')"/></td>
+                                                <td class="text-right">
+                                                    <span t-esc="'%.2f' % sp.get('total_sales', 0.0)"/>
+                                                </td>
+                                            </tr>
+                                            <t t-set="b_sp_total" t-value="b_sp_total + sp.get('total_sales', 0.0)"/>
+                                        </t>
+                                        <tr style="font-weight:bold; background-color:#f9f9f9;">
+                                            <td colspan="2">Total</td>
+                                            <td class="text-right">
+                                                <span t-esc="'%.2f' % b_sp_total"/>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </t>
+                        </t>
+
+                        <!-- ══════════════════════════════════════════════
+                             SECTION 3 – SALESPERSON SUMMARY (cross-branch)
+                        ══════════════════════════════════════════════ -->
+                        <h4 class="mt-4" style="page-break-before: auto;">Salesperson Summary (All Branches)</h4>
+
+                        <t t-if="not report_data.get('salesperson_summary')">
+                            <p class="text-muted">No salesperson data found.</p>
+                        </t>
+
+                        <t t-if="report_data.get('salesperson_summary')">
                             <table class="table table-sm table-bordered">
                                 <thead>
                                     <tr style="background-color:#f0f0f0;">
+                                        <th>#</th>
                                         <th>Salesperson</th>
-                                        <th class="text-right">POS Sales Amount</th>
+                                        <th class="text-right">Total Sales (POS)</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <t t-set="sp_total" t-value="0"/>
-                                    <t t-foreach="report_data.get('pos_records', [])" t-as="rec">
+                                    <t t-set="grand_sp_total" t-value="0"/>
+                                    <t t-foreach="report_data.get('salesperson_summary', [])" t-as="sp">
                                         <tr>
-                                            <td>
-                                                <span t-esc="rec.get('salesperson', 'Unknown')"/>
-                                            </td>
+                                            <td><span t-esc="sp_index + 1"/></td>
+                                            <td><span t-esc="sp.get('salesperson', 'Unknown')"/></td>
                                             <td class="text-right">
-                                                <span t-esc="'%.2f' % rec.get('total_sales', 0.0)"/>
+                                                <span t-esc="'%.2f' % sp.get('total_sales', 0.0)"/>
                                             </td>
                                         </tr>
-                                        <t t-set="sp_total" t-value="sp_total + rec.get('total_sales', 0.0)"/>
+                                        <t t-set="grand_sp_total" t-value="grand_sp_total + sp.get('total_sales', 0.0)"/>
                                     </t>
-
-                                    <t t-if="not report_data.get('pos_records')">
-                                        <tr>
-                                            <td colspan="2" class="text-center text-muted">
-                                                No POS sales for this date
-                                            </td>
-                                        </tr>
-                                    </t>
-
-                                    <t t-if="report_data.get('pos_records')">
-                                        <tr style="background-color:#f9f9f9; font-weight:bold;">
-                                            <td>Total</td>
-                                            <td class="text-right">
-                                                <span t-esc="'%.2f' % sp_total"/>
-                                            </td>
-                                        </tr>
-                                    </t>
+                                    <tr style="font-weight:bold; background-color:#f9f9f9;">
+                                        <td colspan="2">Grand Total</td>
+                                        <td class="text-right">
+                                            <span t-esc="'%.2f' % grand_sp_total"/>
+                                        </td>
+                                    </tr>
                                 </tbody>
                             </table>
+                        </t>
 
-                            <div style="page-break-after: always;"/>
-                    </div>
+                    </div><!-- /page -->
                 </t>
             </t>
         </t>
@@ -126,7 +207,7 @@
 
     <!-- Report Action -->
     <record id="action_report_pos_salesperson_pdf" model="ir.actions.report">
-        <field name="name">POS Sales Summary Report</field>
+        <field name="name">POS Sales Report</field>
         <field name="model">pos.salesperson.report.wizard</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">pos_salesperson_report.report_pos_salesperson</field>
