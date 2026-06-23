@@ -23,6 +23,11 @@
                                widget="many2many_tags"
                                placeholder="All product categories…"/>
                     </group>
+                    <group>
+                        <field name="salesperson_ids"
+                               widget="many2many_tags"
+                               placeholder="All salespersons…"/>
+                    </group>
                 </group>
                 <footer>
                     <button name="action_print_report"

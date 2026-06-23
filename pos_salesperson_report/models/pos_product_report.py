@@ -26,6 +26,12 @@ class PosProductReportWizard(models.TransientModel):
         string="Product Categories",
         help="Leave empty to include all categories.",
     )
+    salesperson_ids = fields.Many2many(
+        'hr.employee',
+        string="Salespersons",
+        domain=[('is_sales_person', '=', True)],
+        help="Leave empty to include all salespersons.",
+    )
 
     # ------------------------------------------------------------------
     # Helpers
@@ -96,6 +102,13 @@ class PosProductReportWizard(models.TransientModel):
             domain.append(('order_id.config_id', 'in', self.branch_ids.ids))
 
         lines = self.env['pos.order.line'].search(domain)
+
+        # optional salesperson filter
+        if self.salesperson_ids:
+            sp_ids = self.salesperson_ids.ids
+            lines = lines.filtered(
+                lambda l: l.order_id.salesperson_id and l.order_id.salesperson_id.id in sp_ids
+            )
 
         # optional internal-category filter
         if self.category_ids:

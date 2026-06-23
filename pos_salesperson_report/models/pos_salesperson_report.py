@@ -34,8 +34,9 @@ class PosSalespersonReportWizard(models.TransientModel):
         default=fields.Date.context_today,
     )
     salesperson_ids = fields.Many2many(
-        'res.users',
+        'hr.employee',
         string="Salespersons",
+        domain=[('is_sales_person', '=', True)],
         help="Leave empty to include all salespersons.",
     )
     branch_ids = fields.Many2many(
@@ -89,11 +90,11 @@ class PosSalespersonReportWizard(models.TransientModel):
         {
             'date_from': str,
             'date_to':   str,
-            'pos_total': float,          # grand total POS across all branches
-            'sale_total': float,         # account.payment total (sales orders)
+            'pos_total': float,
+            'sale_total': float,
             'payment_bank': float,
             'payment_cash': float,
-            'branch_records': [          # one entry per branch
+            'branch_records': [
                 {
                     'branch': str,
                     'pos_total': float,
@@ -106,7 +107,7 @@ class PosSalespersonReportWizard(models.TransientModel):
                 },
                 ...
             ],
-            'salesperson_summary': [     # cross-branch salesperson totals
+            'salesperson_summary': [
                 {'salesperson': str, 'total_sales': float},
                 ...
             ],
@@ -115,10 +116,11 @@ class PosSalespersonReportWizard(models.TransientModel):
         # ---- global POS orders (may be filtered by branch) ----
         pos_orders = self.env['pos.order'].search(self._base_pos_domain())
 
-        # Salesperson filter — applied after the branch filter
+        # Salesperson filter — pos.order.salesperson_id is hr.employee
         if self.salesperson_ids:
+            sp_ids = self.salesperson_ids.ids
             pos_orders = pos_orders.filtered(
-                lambda o: o.user_id and o.user_id.id in self.salesperson_ids.ids
+                lambda o: o.salesperson_id and o.salesperson_id.id in sp_ids
             )
 
         global_cash, global_card = self._compute_payment_totals(pos_orders)
@@ -139,24 +141,24 @@ class PosSalespersonReportWizard(models.TransientModel):
 
         # ---- branch breakdown ----
         branch_records = []
-        # Determine which branches to iterate
         if self.branch_ids:
             branches = self.branch_ids
         else:
-            # All branches that appear in the result set
             branches = pos_orders.mapped('config_id')
 
         for branch in branches:
-            branch_orders = pos_orders.filtered(lambda o: o.config_id.id == branch.id)
+            branch_orders = pos_orders.filtered(
+                lambda o, bid=branch.id: o.config_id.id == bid
+            )
             b_cash, b_card = self._compute_payment_totals(branch_orders)
             b_total = sum(o.amount_paid for o in branch_orders)
 
-            # Salesperson breakdown within this branch
-            salespersons = branch_orders.mapped('user_id')
+            # Salesperson breakdown within this branch (hr.employee)
+            salespersons = branch_orders.mapped('salesperson_id')
             sp_records = []
             for sp in salespersons:
                 sp_orders = branch_orders.filtered(
-                    lambda o, sid=sp.id: o.user_id.id == sid
+                    lambda o, sid=sp.id: o.salesperson_id.id == sid
                 )
                 sp_records.append({
                     'salesperson': sp.name,
@@ -176,8 +178,10 @@ class PosSalespersonReportWizard(models.TransientModel):
 
         # ---- cross-branch salesperson summary ----
         salesperson_summary_map = {}
-        for sp in pos_orders.mapped('user_id'):
-            sp_orders = pos_orders.filtered(lambda o, sid=sp.id: o.user_id.id == sid)
+        for sp in pos_orders.mapped('salesperson_id'):
+            sp_orders = pos_orders.filtered(
+                lambda o, sid=sp.id: o.salesperson_id.id == sid
+            )
             salesperson_summary_map[sp.name] = salesperson_summary_map.get(sp.name, 0.0) + sum(
                 o.amount_paid for o in sp_orders
             )

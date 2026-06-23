@@ -1,6 +1,6 @@
 {
     'name': 'POS Salesperson Report',
-    'version': '18.0.1.0.0',
+    'version': '18.0.3.0.0',
     'category': 'Point of Sale',
     'summary': 'POS Reports: Branch/Salesperson Sales & Product Sold with Date Range',
     'description': """
