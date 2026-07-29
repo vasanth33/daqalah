@@ -133,7 +133,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <t t-foreach="props.data.orderlines" t-as="line" t-key="line.id">
+                            <t t-foreach="props.data.orderlines" t-as="line" t-key="line_index">
                                 <tr>
                                     <td style="padding: 1px; text-align: center;vertical-align: middle;">
                                         <t t-esc="line.price" />
