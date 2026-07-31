@@ -69,8 +69,8 @@ class AccountPayment(models.Model):
             customer_payments = self.filtered(
                 lambda p: p.partner_type == 'customer' and p.state == 'in_process'
             )
-            if customer_payments:
-                customer_payments.write({'state': 'paid'})
+            # if customer_payments:
+            #     customer_payments.write({'state': 'paid'})
                         
             self.share_link = self.get_base_url() + self._get_share_url(redirect=True)
             self.message_body = (
@@ -218,9 +218,9 @@ class AccountMove(models.Model):
         for rec in self:
             rec.credit_limit = rec.partner_id.credit_limit or 0.0
              
-    def _get_invoice_in_payment_state(self):
-        # OVERRIDE to enable the 'in_payment' state on invoices.
-        return 'paid'
+    # def _get_invoice_in_payment_state(self):
+    #     # OVERRIDE to enable the 'in_payment' state on invoices.
+    #     return 'paid'
 
 
 
