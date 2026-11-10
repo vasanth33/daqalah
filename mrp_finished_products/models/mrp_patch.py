@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 import random
 import string
 from datetime import datetime, timedelta
@@ -50,6 +50,55 @@ class MrpProduction(models.Model):
             random_suffix = '-' + ''.join(random.choices(string.ascii_uppercase + string.digits, k=4))
         barcode = f"{trimmed_product_name}/{customer_clean}/{bill_number_str}{random_suffix}/{phone}"
         return barcode
+
+    def _convert_to_unique_product(self, new_product, qty):
+        """Swap `qty` of the MO's generic finished product for `new_product`
+        in the MO's finished location, using two done stock moves via the
+        production location so the swap is traceable in Moves Analysis and
+        valuation stays consistent (no direct stock.quant writes).
+        """
+        self.ensure_one()
+        if not qty or qty <= 0:
+            return self.env['stock.move']
+        generic = self.product_id
+        stock_loc = self.location_dest_id
+        prod_loc = self.production_location_id or \
+            generic.with_company(self.company_id).property_stock_production
+        unit_cost = generic.with_company(self.company_id).standard_price
+        if unit_cost and not new_product.standard_price:
+            new_product.with_company(self.company_id).sudo().standard_price = unit_cost
+
+        def _vals(product, src, dst, price_unit=0.0):
+            return {
+                'name': _('%(mo)s: %(generic)s → %(unique)s',
+                          mo=self.name, generic=generic.display_name,
+                          unique=new_product.display_name),
+                'origin': self.name,
+                'product_id': product.id,
+                'product_uom': product.uom_id.id,
+                'product_uom_qty': qty,
+                'location_id': src.id,
+                'location_dest_id': dst.id,
+                'company_id': self.company_id.id,
+                'price_unit': price_unit,
+                'picked': True,
+                'move_line_ids': [(0, 0, {
+                    'product_id': product.id,
+                    'product_uom_id': product.uom_id.id,
+                    'quantity': qty,
+                    'location_id': src.id,
+                    'location_dest_id': dst.id,
+                    'company_id': self.company_id.id,
+                    'picked': True,
+                })],
+            }
+
+        moves = self.env['stock.move'].sudo().create([
+            _vals(generic, stock_loc, prod_loc),
+            _vals(new_product, prod_loc, stock_loc, price_unit=unit_cost),
+        ])
+        moves._action_done()
+        return moves
 
     def button_mark_done(self):
         for mo in self:
@@ -161,11 +210,7 @@ class MrpProduction(models.Model):
                 new_product.product_tmpl_id.list_price = unit_price
                 new_product.lst_price = unit_price
     
-                self.env['stock.quant'].sudo().create({
-                    'product_id': new_product.id,
-                    'location_id': mo.location_dest_id.id,
-                    'quantity': mo.qty_producing,
-                })
+                mo._convert_to_unique_product(new_product, mo.qty_producing)
                 new_products.append(new_product)
     
                 # ── Update existing finished lines or create new ones ─────────────
@@ -282,20 +327,6 @@ class MrpProduction(models.Model):
                 # ])
                 # if dfac_quants:
                 #     dfac_quants.sudo().write({'quantity': 0})
-                existing_quant = self.env['stock.quant'].sudo().search([
-                    ('product_id', '=', mo.product_id.id),
-                    ('location_id', '=', mo.location_src_id.id),
-                    ('quantity', '>', 0),
-                ], limit=1)
-                
-                if not existing_quant:
-                    self.env['stock.quant'].sudo()._update_available_quantity(
-                        mo.product_id,
-                        mo.location_src_id,
-                        mo.qty_producing,
-                    )
-                        
-                
     
             # ── State update ──────────────────────────────────────────────────────
             if mo.is_direct:
