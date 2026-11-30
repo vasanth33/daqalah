@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Master name and tailors: list, search and group by -->
+    <record id="codeox_mrp_production_list_master_tailor" model="ir.ui.view">
+        <field name="name">mrp.production.list.codeox.master.tailor</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="master_name" optional="show"/>
+                <field name="tailor_ids" widget="many2many_tags" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="codeox_mrp_production_search_master_tailor" model="ir.ui.view">
+        <field name="name">mrp.production.search.codeox.master.tailor</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.view_mrp_production_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="master_name" string="Master"/>
+                <field name="tailor_ids" string="Tailor"/>
+            </xpath>
+            <xpath expr="//filter[@name='status']" position="after">
+                <filter string="Master" name="codeox_groupby_master_name" domain="[]"
+                        context="{'group_by': 'master_name'}"/>
+                <filter string="Tailor" name="codeox_groupby_tailor" domain="[]"
+                        context="{'group_by': 'tailor_ids'}"/>
+            </xpath>
+            <!-- Paused orders -->
+            <xpath expr="//filter[@name='filter_cancel']" position="after">
+                <filter string="Paused" name="codeox_filter_paused" domain="[('state', '=', 'paused')]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Form: Master name visible from Cutting on, pause / resume, ribbon -->
+    <record id="codeox_mrp_production_form_pause" model="ir.ui.view">
+        <field name="name">mrp.production.form.codeox.pause</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='master_name']" position="attributes">
+                <attribute name="invisible">state not in ('cutting', 'tailoring', 'in_transit', 'ready', 'done')</attribute>
+                <attribute name="readonly">state != 'cutting'</attribute>
+            </xpath>
+            <xpath expr="//button[@name='button_mark_done']" position="after">
+                <button name="action_open_pause_wizard"
+                        string="Pause"
+                        type="object"
+                        invisible="state not in ('confirmed', 'progress', 'to_close', 'cutting', 'tailoring')"
+                        groups="codeox_daqalah_enhancements.group_mo_pause"/>
+                <button name="action_resume"
+                        string="Resume"
+                        type="object"
+                        class="btn-primary"
+                        invisible="state != 'paused'"
+                        groups="codeox_daqalah_enhancements.group_mo_pause"/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_cancel']" position="attributes">
+                <attribute name="invisible">not id or state in ('done', 'cancel') or (state == 'paused' and not can_manage_pause)</attribute>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="before">
+                <field name="can_manage_pause" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="after">
+                <widget name="web_ribbon" title="Paused" bg_color="text-bg-warning"
+                        invisible="state != 'paused'"/>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="pause_reason" invisible="state != 'paused'" readonly="1"/>
+                <field name="pause_note" invisible="state != 'paused' or not pause_note" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

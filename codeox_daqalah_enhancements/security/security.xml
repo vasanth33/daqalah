@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Toggle on the user form (Access Rights tab, section "Other"):
+         "MO Pause Access". Only users with it can pause or resume a
+         manufacturing order, or cancel an order that is paused. -->
+    <record id="group_mo_pause" model="res.groups">
+        <field name="name">MO Pause Access</field>
+        <field name="comment">Can pause and resume manufacturing orders, and cancel an order that is paused.</field>
+    </record>
+
+    <!-- Administrators always have it. -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('codeox_daqalah_enhancements.group_mo_pause'))]"/>
+    </record>
+</odoo>

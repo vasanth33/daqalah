@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Deliveries app: the branch (store user) receives what the factory sent -->
+    <record id="codeox_stock_picking_to_receive_list" model="ir.ui.view">
+        <field name="name">stock.picking.to.receive.list</field>
+        <field name="model">stock.picking</field>
+        <field name="arch" type="xml">
+            <list string="To Receive" create="0" delete="0">
+                <field name="name"/>
+                <field name="codeox_bill_number"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="scheduled_date"/>
+                <field name="origin"/>
+                <field name="codeox_transfer_status" widget="badge"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_codeox_to_receive" model="ir.actions.act_window">
+        <field name="name">To Receive</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('codeox_is_receipt', '=', True), ('state', 'not in', ('done', 'cancel'))]</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('codeox_stock_picking_to_receive_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('stock.view_picking_form')})]"/>
+    </record>
+
+    <menuitem id="menu_codeox_to_receive"
+              name="To Receive"
+              parent="custom_manufacturing_delivery.menu_factory_deliveries_root"
+              action="action_codeox_to_receive"
+              sequence="25"
+              groups="custom_manufacturing_delivery.group_store_user"/>
+
+    <!-- Bulk accept from any list: Actions > Accept Transfer -->
+    <record id="action_codeox_accept_transfer" model="ir.actions.server">
+        <field name="name">Accept Transfer</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_type">action</field>
+        <field name="state">code</field>
+        <field name="code">
+receipts = records.filtered(lambda r: r.codeox_is_receipt and r.state not in ('done', 'cancel'))
+if not receipts:
+    raise UserError("Select the transfers you want to accept (receipts sent by another company).")
+res = receipts.button_validate()
+if isinstance(res, dict):
+    action = res
+        </field>
+    </record>
+</odoo>

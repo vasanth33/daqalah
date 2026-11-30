@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The sale order shows that its manufacturing order is paused -->
+    <record id="codeox_sale_order_form_paused" model="ir.ui.view">
+        <field name="name">sale.order.form.codeox.paused</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="after">
+                <widget name="web_ribbon" title="Paused" bg_color="text-bg-warning"
+                        invisible="product_state != 'paused'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
