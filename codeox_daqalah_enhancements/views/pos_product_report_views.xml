@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Product Sold report: Excel download next to the PDF -->
+    <record id="codeox_pos_product_report_wizard_excel" model="ir.ui.view">
+        <field name="name">pos.product.report.wizard.form.codeox.excel</field>
+        <field name="model">pos.product.report.wizard</field>
+        <field name="inherit_id" ref="pos_salesperson_report.view_pos_product_report_wizard_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_print_report']" position="after">
+                <button name="action_download_excel"
+                        string="Download Excel"
+                        type="object"
+                        class="btn-primary"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

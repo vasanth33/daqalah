@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="codeox_receipt_short_wizard_form" model="ir.ui.view">
+        <field name="name">codeox.receipt.short.wizard.form</field>
+        <field name="model">codeox.receipt.short.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Why is it short?">
+                <field name="picking_id" invisible="1"/>
+                <group>
+                    <field name="note" placeholder="Why is only part received? The sender will see this."/>
+                </group>
+                <footer>
+                    <button string="Confirm" name="action_confirm" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
